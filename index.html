@@ -291,7 +291,7 @@
           customLogo: null
         },
         systemLock: {
-          editLockEnabled: true,
+          editLockEnabled: false,
           allowChatDuringLock: true
         },
         users: JSON.parse(JSON.stringify(SEED_USERS)),
@@ -441,11 +441,12 @@
 
     const isIT = () => currentUser && currentUser.role === 'it';
     const isExec = () => currentUser && (currentUser.role === 'it' || currentUser.role === 'ceo');
-    const canEdit = () => {
+            const canEdit = () => {
       if (!currentUser) return false;
-      if (isIT()) return true;
-      return !state.systemLock.editLockEnabled && currentUser.role === 'ceo';
+      return isExec(); // صلاحية التعديل للـ IT والمدير التنفيذي (CEO) فقط
     };
+
+
 
     function guardEdit(actionLabel) {
       if (canEdit()) return true;
