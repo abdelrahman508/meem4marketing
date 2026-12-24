@@ -800,7 +800,14 @@
                 <div class="bg-white p-5 rounded-2xl border border-zinc-200 shadow-sm space-y-3">
                   <div class="flex justify-between items-start gap-2">
                     <div><h4 class="font-black text-[#0A0A0A]">${escapeHtml(c.name)}</h4><p class="text-[11px] text-zinc-500">${escapeHtml(c.industry)}</p></div>
-                    <span class="px-2 py-0.5 rounded-lg bg-zinc-900 text-white text-[10px] font-bold">${escapeHtml(c.status)}</span>
+                   <div class="flex items-center gap-1.5">
+  <span class="px-2 py-0.5 rounded-lg bg-zinc-900 text-white text-[10px] font-bold">${escapeHtml(c.status)}</span>
+  ${canEdit() ? `
+    <button data-edit-client="${c.id}" title="تعديل بيانات العميل" class="px-2 py-0.5 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 text-[10px] font-bold transition"><i class="fa-solid fa-pen"></i> تعديل</button>
+    <button data-del-client="${c.id}" title="حذف العميل" class="px-2 py-0.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 text-[10px] font-bold transition"><i class="fa-solid fa-trash"></i></button>
+  ` : ''}
+</div>
+
                   </div>
                   ${r !== 'editor' ? `
                     <div class="grid ${isExec() ? 'grid-cols-2' : 'grid-cols-1'} gap-2 text-xs">
@@ -1066,6 +1073,19 @@
       // Clients Onboarding
       document.querySelectorAll('[data-ob-client]').forEach(b => b.addEventListener('click', () => openOnboardingModal(b.dataset.obClient)));
       document.getElementById('btn-add-client')?.addEventListener('click', openAddClientModal);
+          document.querySelectorAll('[data-edit-client]').forEach(b => b.addEventListener('click', () => openEditClientModal(b.dataset.editClient)));
+    document.querySelectorAll('[data-del-client]').forEach(b => b.addEventListener('click', () => {
+      if (!guardEdit('حذف عميل')) return;
+      const c = state.clients.find(x => x.id === b.dataset.delClient);
+      if (!c) return;
+      if (confirm(`هل أنت متأكد من حذف العميل "${c.name}"؟`)) {
+        state.clients = state.clients.filter(x => x.id !== c.id);
+        logActivity('العملاء والـ CRM', `حذف عميل: ${c.name}`);
+        saveState(); renderCurrentView();
+        showToast('تم حذف العميل بنجاح');
+      }
+    }));
+
       document.getElementById('btn-add-task')?.addEventListener('click', openAddTaskModal);
       document.querySelectorAll('[data-edit-task]').forEach(b => b.addEventListener('click', () => openEditTaskModal(b.dataset.editTask)));
       document.getElementById('btn-add-contract')?.addEventListener('click', openAddContractModal);
@@ -1170,6 +1190,48 @@
         renderCurrentView();
       }));
     }
+        function openEditClientModal(clientId) {
+      if (!guardEdit('تعديل بيانات عميل')) return;
+      const c = state.clients.find(x => x.id === clientId);
+      if (!c) return;
+      openModal(`تعديل بيانات: ${c.name}`, `
+        <form id="f-edit-client" class="space-y-3 text-xs">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div><label class="font-bold block mb-1">اسم العميل / الشركة</label><input name="name" required value="${escapeHtml(c.name)}" class="w-full border rounded-xl p-2.5" /></div>
+            <div><label class="font-bold block mb-1">المجال</label><input name="industry" value="${escapeHtml(c.industry)}" class="w-full border rounded-xl p-2.5" /></div>
+            <div><label class="font-bold block mb-1">أتعاب الإدارة (${state.settings.currency})</label><input name="packagePrice" type="number" value="${c.packagePrice || 0}" class="w-full border rounded-xl p-2.5" /></div>
+            <div><label class="font-bold block mb-1">ميزانية الإعلانات (${state.settings.currency})</label><input name="adBudget" type="number" value="${c.adBudget || 0}" class="w-full border rounded-xl p-2.5" /></div>
+            <div><label class="font-bold block mb-1">بيانات التواصل</label><input name="contact" value="${escapeHtml(c.contact || '')}" class="w-full border rounded-xl p-2.5" /></div>
+            <div><label class="font-bold block mb-1">الحالة</label>
+              <select name="status" class="w-full border rounded-xl p-2.5">
+                <option ${c.status === 'نشط' ? 'selected' : ''}>نشط</option>
+                <option ${c.status === 'تجهيز' ? 'selected' : ''}>تجهيز</option>
+                <option ${c.status === 'موقوف' ? 'selected' : ''}>موقوف</option>
+              </select>
+            </div>
+          </div>
+          <div><label class="font-bold block mb-1">رابط ملفات الهوية (Google Drive)</label><input name="assetsLink" value="${escapeHtml(c.assetsLink || '')}" class="w-full border rounded-xl p-2.5" /></div>
+          <div><label class="font-bold block mb-1">الوصف / الـ Brief</label><textarea name="brief" rows="3" class="w-full border rounded-xl p-2.5">${escapeHtml(c.brief || '')}</textarea></div>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-[#E60000] hover:bg-[#D90429] text-white font-extrabold">حفظ التعديلات</button>
+        </form>
+      `);
+      document.getElementById('f-edit-client').addEventListener('submit', e => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        c.name = fd.get('name');
+        c.industry = fd.get('industry');
+        c.packagePrice = Number(fd.get('packagePrice') || 0);
+        c.adBudget = Number(fd.get('adBudget') || 0);
+        c.contact = fd.get('contact');
+        c.status = fd.get('status');
+        c.assetsLink = fd.get('assetsLink');
+        c.brief = fd.get('brief');
+        logActivity('العملاء والـ CRM', `تعديل بيانات عميل: ${c.name}`);
+        saveState(); closeModal(); renderCurrentView();
+        showToast('تم حفظ تعديلات العميل بنجاح');
+      });
+    }
+
 
     function openAddClientModal() {
       if (!guardEdit('إضافة عميل جديد')) return;
