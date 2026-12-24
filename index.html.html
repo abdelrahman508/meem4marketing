@@ -1,0 +1,1326 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MEEM Marketing OS v3.2 - نظام إدارة الشركة</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    * { font-family: 'Cairo', sans-serif; }
+    :root {
+      --meem-black: #0A0A0A;
+      --meem-dark: #111111;
+      --meem-red: #E60000;
+      --meem-red-dark: #D90429;
+    }
+    body { background: #F4F4F5; color: #0A0A0A; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f1f1; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    .meem-red-glow { box-shadow: 0 8px 24px rgba(230, 0, 0, 0.28); }
+    .print-only { display: none; }
+    @media print {
+      body { background: #ffffff !important; }
+      .no-print { display: none !important; }
+      .print-only { display: block !important; }
+      .print-contract-sheet { box-shadow: none !important; border: none !important; margin: 0 !important; padding: 12mm !important; width: 100% !important; max-width: 100% !important; }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-red-600 selection:text-white">
+
+  <!-- ==================== LOGIN SCREEN (NO CREDENTIALS OR HINTS SHOWN) ==================== -->
+  <div id="login-view" class="min-h-screen w-full flex items-center justify-center bg-[#0A0A0A] relative overflow-hidden p-4">
+    <!-- Subtle Brand Accent Circles -->
+    <div class="absolute -top-32 -right-32 w-96 h-96 rounded-full bg-[#E60000]/15 blur-3xl pointer-events-none"></div>
+    <div class="absolute -bottom-32 -left-32 w-96 h-96 rounded-full bg-[#D90429]/15 blur-3xl pointer-events-none"></div>
+
+    <div class="relative z-10 w-full max-w-md bg-[#111111] border border-zinc-800 rounded-3xl p-7 sm:p-9 shadow-2xl">
+      <div class="flex flex-col items-center text-center mb-7">
+        <div id="login-logo-slot" class="mb-4 flex items-center justify-center"></div>
+        <h1 class="text-xl font-black text-white tracking-wide">MEEM Marketing OS</h1>
+        <p class="text-xs text-zinc-400 mt-1 font-semibold">بوابة التشغيل والإدارة الداخلية • v3.2</p>
+      </div>
+
+      <form id="login-form" class="space-y-4">
+        <div>
+          <label for="login-username" class="block text-xs font-bold text-zinc-300 mb-1.5">اسم المستخدم / البريد الإلكتروني</label>
+          <div class="relative">
+            <i class="fa-solid fa-user text-zinc-500 absolute right-3.5 top-1/2 -translate-y-1/2 text-xs"></i>
+            <input id="login-username" type="text" required autocomplete="off"
+              class="w-full bg-[#0A0A0A] border border-zinc-700 focus:border-[#E60000] focus:ring-2 focus:ring-[#E60000]/25 text-white rounded-xl py-3 pr-10 pl-4 text-sm outline-none transition placeholder-zinc-600"
+              placeholder="أدخل اسم المستخدم" />
+          </div>
+        </div>
+        <div>
+          <label for="login-password" class="block text-xs font-bold text-zinc-300 mb-1.5">كلمة المرور</label>
+          <div class="relative">
+            <i class="fa-solid fa-lock text-zinc-500 absolute right-3.5 top-1/2 -translate-y-1/2 text-xs"></i>
+            <input id="login-password" type="password" required
+              class="w-full bg-[#0A0A0A] border border-zinc-700 focus:border-[#E60000] focus:ring-2 focus:ring-[#E60000]/25 text-white rounded-xl py-3 pr-10 pl-10 text-sm outline-none transition placeholder-zinc-600"
+              placeholder="••••••••" />
+            <button type="button" id="toggle-login-pw" class="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-white text-xs">
+              <i class="fa-regular fa-eye"></i>
+            </button>
+          </div>
+        </div>
+
+        <p id="login-error" class="hidden text-xs font-bold text-red-400 bg-red-950/50 border border-red-800/60 rounded-xl px-3.5 py-2.5"></p>
+
+        <button type="submit" class="w-full py-3 rounded-xl bg-[#E60000] hover:bg-[#D90429] text-white font-extrabold text-sm transition meem-red-glow flex items-center justify-center gap-2">
+          <i class="fa-solid fa-right-to-bracket"></i>
+          <span>تسجيل الدخول</span>
+        </button>
+      </form>
+
+      <div class="mt-6 pt-5 border-t border-zinc-800/80 flex items-center justify-between text-[11px] text-zinc-500">
+        <span class="flex items-center gap-1.5"><i class="fa-solid fa-shield-halved text-[#E60000]"></i> نظام محمي بصلاحيات RBAC</span>
+        <span class="font-mono">MEEM v3.2</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN APP SHELL ==================== -->
+  <div id="app-shell" class="hidden min-h-screen flex bg-[#F4F4F5]">
+    <!-- Mobile Sidebar Overlay -->
+    <div id="sidebar-backdrop" class="hidden fixed inset-0 bg-black/60 z-40 lg:hidden no-print"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 right-0 h-screen w-72 bg-[#0A0A0A] text-white flex flex-col z-50 transform translate-x-full lg:translate-x-0 transition-transform duration-200 border-l border-zinc-800 no-print">
+      <div class="px-5 py-4 border-b border-zinc-800/90 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-3 min-w-0">
+          <div id="sidebar-logo-slot" class="shrink-0 flex items-center justify-center"></div>
+          <div class="min-w-0">
+            <span id="sidebar-agency-name" class="block font-black text-white text-sm truncate">MEEM Marketing</span>
+            <span class="block text-[10px] text-[#E60000] font-extrabold truncate">OS v3.2 • IT Edit Lock</span>
+          </div>
+        </div>
+        <button id="close-sidebar-btn" class="lg:hidden text-zinc-400 hover:text-white p-1.5">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <nav id="sidebar-nav" class="flex-1 overflow-y-auto px-3 py-4 space-y-1"></nav>
+
+      <div class="p-3.5 border-t border-zinc-800/90 bg-[#111111]">
+        <div class="flex items-center gap-2.5">
+          <div id="sidebar-avatar" class="w-9 h-9 rounded-xl bg-[#E60000] text-white font-black text-xs flex items-center justify-center shrink-0"></div>
+          <div class="min-w-0 flex-1">
+            <p id="sidebar-user-name" class="text-xs font-extrabold text-white truncate"></p>
+            <p id="sidebar-user-role" class="text-[10px] text-zinc-400 truncate"></p>
+          </div>
+          <button id="logout-btn" title="تسجيل الخروج" class="p-2 rounded-lg text-zinc-400 hover:text-red-400 hover:bg-zinc-800 transition">
+            <i class="fa-solid fa-arrow-right-from-bracket text-sm"></i>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Top Navbar -->
+      <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-zinc-200 px-4 lg:px-6 h-16 flex items-center justify-between gap-3 no-print">
+        <div class="flex items-center gap-3 min-w-0">
+          <button id="open-sidebar-btn" class="lg:hidden p-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-800">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+          <div class="min-w-0">
+            <h2 id="page-title" class="text-sm sm:text-base font-black text-[#0A0A0A] truncate">لوحة التحكم التنفيذية</h2>
+            <p id="page-subtitle" class="text-[11px] text-zinc-500 hidden sm:block truncate">نظرة شاملة ومباشرة على عمليات MEEM Marketing</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 relative">
+          <button id="header-broadcast-btn" class="hidden px-3 py-1.5 rounded-xl bg-[#E60000] hover:bg-[#D90429] text-white text-xs font-bold transition items-center gap-1.5 shadow-sm">
+            <i class="fa-solid fa-bullhorn"></i><span class="hidden md:inline">نشر تعميم</span>
+          </button>
+
+          <span id="live-sync-pill" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span class="hidden sm:inline">مزامنة لحظية</span>
+          </span>
+
+          <button id="sound-toggle-btn" title="تفعيل/كتم صوت الإشعارات" class="p-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-700 text-xs">
+            <i class="fa-solid fa-volume-high"></i>
+          </button>
+
+          <span id="role-badge" class="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border"></span>
+        </div>
+      </header>
+
+      <!-- Announcement Banner -->
+      <div id="announcement-banner" class="hidden px-4 lg:px-6 pt-3 no-print"></div>
+
+      <!-- Read-Only Lock Bar -->
+      <div id="lock-status-bar" class="hidden px-4 lg:px-6 pt-2.5 no-print"></div>
+
+      <!-- Dynamic View Container -->
+      <main id="view-container" class="flex-1 p-4 lg:p-6 max-w-[1440px] w-full mx-auto"></main>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL CONTAINER ==================== -->
+  <div id="modal-overlay" class="hidden fixed inset-0 bg-black/65 z-[60] flex items-center justify-center p-4 no-print">
+    <div id="modal-card" class="bg-white rounded-3xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl border border-zinc-200 overflow-hidden">
+      <div class="px-6 py-4 border-b border-zinc-200 bg-[#0A0A0A] text-white flex items-center justify-between">
+        <h3 id="modal-title" class="text-sm sm:text-base font-black"></h3>
+        <button id="modal-close-btn" class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <div id="modal-body" class="p-6 overflow-y-auto flex-1"></div>
+    </div>
+  </div>
+
+  <!-- ==================== CONTRACT PRINT PREVIEW CONTAINER ==================== -->
+  <div id="print-overlay" class="hidden fixed inset-0 bg-black/75 z-[70] flex flex-col items-center overflow-y-auto p-4 sm:p-6">
+    <div class="w-full max-w-4xl flex items-center justify-between bg-[#0A0A0A] text-white px-5 py-3 rounded-2xl mb-4 no-print">
+      <span class="text-sm font-bold"><i class="fa-solid fa-file-contract text-[#E60000] ml-2"></i>معاينة العقد الرسمي (A4 / PDF)</span>
+      <div class="flex items-center gap-2">
+        <button onclick="window.print()" class="px-4 py-1.5 rounded-xl bg-[#E60000] hover:bg-[#D90429] text-white text-xs font-extrabold">
+          <i class="fa-solid fa-print ml-1"></i>طباعة / حفظ PDF
+        </button>
+        <button id="close-print-btn" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-bold">إغلاق</button>
+      </div>
+    </div>
+    <div id="print-content" class="print-contract-sheet bg-white w-full max-w-4xl rounded-2xl shadow-2xl p-8 sm:p-12 text-[#0A0A0A] border border-zinc-200"></div>
+  </div>
+
+  <!-- ==================== TOAST CONTAINER ==================== -->
+  <div id="toast-container" class="fixed bottom-5 left-5 z-[80] flex flex-col gap-2 max-w-sm no-print"></div>
+
+  <script>
+    // ==================== 1. BRAND LOGO (INLINE CRISP SVG + CUSTOM UPLOAD SUPPORT) ====================
+    const STORAGE_KEY = 'MEEM_MARKETING_OS_V32';
+    const syncChannel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('meem_os_v32_sync') : null;
+
+    function getDefaultSvgLogo(width = 140, theme = 'dark') {
+      const textFill = theme === 'dark' ? '#FFFFFF' : '#0A0A0A';
+      return `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 118" width="${width}" class="select-none" aria-label="MEEM ميم Marketing Logo">
+          <!-- Bold tall condensed background English letters: MEEM -->
+          <g transform="translate(8, 94) scale(0.92, 1.38)">
+            <text x="0" y="0" fill="${textFill}" font-family="Impact, 'Arial Black', 'Oswald', sans-serif" font-size="72" font-weight="900" letter-spacing="-1">MEEM</text>
+          </g>
+          <!-- Fluid calligraphic red Arabic word "ميم" overlapping directly across MEEM -->
+          <g fill="#E60000">
+            <!-- Initial right Arabic Meem (م) sweeping horizontally left across M & E -->
+            <path d="M 338 33
+                     C 348 33, 353 41, 349 49
+                     C 345 57, 333 59, 323 56
+                     C 288 67, 232 69, 178 62
+                     C 162 60, 148 56, 134 55
+                     C 122 54, 114 58, 108 66
+                     C 101 75, 99 88, 100 103
+                     C 100 109, 94 111, 91 104
+                     C 86 90, 88 70, 97 56
+                     C 106 43, 120 39, 136 41
+                     C 150 43, 165 49, 184 52
+                     C 234 59, 286 56, 319 46
+                     C 324 41, 330 33, 338 33 Z" />
+            <!-- Loop highlight for initial Arabic Meem head (rightmost) -->
+            <path d="M 337 22 C 344 26, 345 35, 339 40 C 334 44, 326 42, 324 36 C 322 30, 329 24, 337 22 Z" />
+            <!-- Two diamond dots of Arabic Ya (ي) beneath the center -->
+            <polygon points="118,74 125,81 118,88 111,81" />
+            <polygon points="133,74 140,81 133,88 126,81" />
+          </g>
+        </svg>`;
+    }
+
+    function renderLogoHTML(size = 'sidebar', theme = 'dark') {
+      const custom = state.settings.customLogo;
+      const w = size === 'login' ? 210 : size === 'contract' ? 165 : 112;
+      if (custom) {
+        return `<img src="${custom}" alt="MEEM Marketing Logo" style="max-width:${w}px; max-height:${size === 'login' ? 84 : size === 'contract' ? 68 : 42}px;" class="object-contain rounded-md" />`;
+      }
+      return getDefaultSvgLogo(w, theme);
+    }
+
+    function refreshAllLogos() {
+      const loginSlot = document.getElementById('login-logo-slot');
+      const sideSlot = document.getElementById('sidebar-logo-slot');
+      if (loginSlot) loginSlot.innerHTML = renderLogoHTML('login', 'dark');
+      if (sideSlot) sideSlot.innerHTML = renderLogoHTML('sidebar', 'dark');
+    }
+
+    // ==================== 2. CONSTANTS & SEED DATA ====================
+    const TASK_STATUSES = ['قيد الانتظار', 'جاري التنفيذ', 'مراجعة داخلية', 'مراجعة العميل', 'مكتمل'];
+    const ONBOARDING_STEPS = [
+      { key: 'contract', label: 'توقيع العقد' },
+      { key: 'deposit', label: 'استلام الدفعة الأولى' },
+      { key: 'brief', label: 'استلام الـ Brief' },
+      { key: 'access', label: 'صلاحيات الحسابات' },
+      { key: 'assets', label: 'الهوية البصرية' },
+      { key: 'kickoff', label: 'اجتماع الانطلاق' }
+    ];
+    const CHAT_CHANNELS = [
+      { id: 'ch_general', name: 'عام', icon: 'fa-hashtag' },
+      { id: 'ch_media', name: 'ميديا-باينج', icon: 'fa-bullhorn' },
+      { id: 'ch_editing', name: 'مونتاج-وموشن', icon: 'fa-film' },
+      { id: 'ch_it', name: 'الدعم-الفني-IT', icon: 'fa-server' }
+    ];
+    const ROLE_META = {
+      it: { label: 'IT Super Admin • التعديل حصري', cls: 'bg-red-50 text-[#E60000] border-red-200', avatar: 'bg-[#E60000]' },
+      ceo: { label: 'CEO • اطلاع كامل (مقفول للتعديل)', cls: 'bg-zinc-900 text-white border-zinc-800', avatar: 'bg-zinc-900' },
+      media_buyer: { label: 'Head of Media Buying • قراءة فقط', cls: 'bg-amber-50 text-amber-800 border-amber-200', avatar: 'bg-amber-600' },
+      editor: { label: 'Video & Motion • مهامي فقط', cls: 'bg-zinc-100 text-zinc-700 border-zinc-300', avatar: 'bg-zinc-700' }
+    };
+
+    const SEED_USERS = [
+      { id: 'u_it', name: 'عبدالرحمن مصبح', jobTitle: 'IT & System Admin', department: 'تقنية المعلومات (IT)', username: 'it@meem.com', password: 'itmeem2532000892025', phone: '01233445566', salary: 12000, role: 'it', active: true },
+      { id: 'u_ceo', name: 'معاذ رضا', jobTitle: 'CEO / المؤسس والمدير التنفيذي', department: 'الإدارة العليا', username: 'meem agency.com', password: 'adminmeem2027', phone: '01000000001', salary: 0, role: 'ceo', active: true },
+      { id: 'u_yasser', name: 'محمد ياسر', jobTitle: 'Head of Media Buying', department: 'الإعلانات والميديا باينج', username: 'yasser@meem.com', password: 'Yasser#2027', phone: '01011223344', salary: 14000, role: 'media_buyer', active: true },
+      { id: 'u_editor', name: 'محمد النوجري', jobTitle: 'Video Editor & Motion Graphics', department: 'الإنتاج المرئي', username: 'elnojary@meem.com', password: 'Elnojary#2027', phone: '01122334455', salary: 11000, role: 'editor', active: true }
+    ];
+
+    function buildDefaultState() {
+      return {
+        settings: {
+          agencyName: 'MEEM Marketing',
+          tagline: 'وكالة تسويق رقمي وإنتاج إبداعي متكامل',
+          phone: '+20 100 000 0000',
+          address: 'المنصورة / القاهرة - جمهورية مصر العربية',
+          taxId: 'سجل تجاري: 458921 | بطاقة ضريبية: 782-119-405',
+          currency: 'ج.م',
+          customLogo: null
+        },
+        systemLock: {
+          editLockEnabled: true,
+          allowChatDuringLock: true
+        },
+        users: JSON.parse(JSON.stringify(SEED_USERS)),
+        clients: [
+          {
+            id: 'c_1', name: 'مطاعم مذاق الشرق', industry: 'أغذية ومشروبات', status: 'نشط',
+            packagePrice: 18000, adBudget: 65000, contact: 'أحمد سامي - 01099887766',
+            brief: 'زيادة طلبات الدليفري في فرعي المنصورة والقاهرة الجديدة عبر ريلز جذابة وحملات Meta Ads.',
+            assetsLink: 'https://drive.google.com', assignedEmployees: ['u_yasser', 'u_editor'],
+            onboarding: { contract: true, deposit: true, brief: true, access: true, assets: true, kickoff: true }
+          },
+          {
+            id: 'c_2', name: 'عيادات النخبة للتجميل', industry: 'طبي وتجميل', status: 'نشط',
+            packagePrice: 25000, adBudget: 90000, contact: 'د. سارة محمود - 01144556677',
+            brief: 'حملات Leads عالية الجودة لخدمات الجلدية والليزر مع محتوى فيديو تعريفي أسبوعي.',
+            assetsLink: 'https://drive.google.com', assignedEmployees: ['u_yasser', 'u_editor'],
+            onboarding: { contract: true, deposit: true, brief: true, access: true, assets: false, kickoff: false }
+          },
+          {
+            id: 'c_3', name: 'متجر فلورا هوم', industry: 'ديكور ومفروشات', status: 'تجهيز',
+            packagePrice: 15000, adBudget: 40000, contact: 'كريم عادل - 01255667788',
+            brief: 'إطلاق كوليكشن الشتاء وزيادة مبيعات المتجر الإلكتروني.',
+            assetsLink: 'https://drive.google.com', assignedEmployees: ['u_yasser'],
+            onboarding: { contract: true, deposit: false, brief: true, access: false, assets: false, kickoff: false }
+          }
+        ],
+        leads: [
+          { id: 'l_1', name: 'أكاديمية الرواد', contact: '01022334455', source: 'إعلان إنستجرام', stage: 'عرض سعر', value: 20000 },
+          { id: 'l_2', name: 'شركة النيل للعقارات', contact: '01188776655', source: 'توصية عميل', stage: 'اجتماع', value: 35000 }
+        ],
+        tasks: [
+          { id: 't_1', title: 'إطلاق حملة Meta Conversion - عرض الشتاء', clientId: 'c_1', assignedTo: 'u_yasser', status: 'جاري التنفيذ', priority: 'عالية', dueDate: '2026-12-27', deliveryLink: '' },
+          { id: 't_2', title: 'مونتاج 3 ريلز موشن جرافيك - مذاق الشرق', clientId: 'c_1', assignedTo: 'u_editor', status: 'مراجعة داخلية', priority: 'عالية', dueDate: '2026-12-26', deliveryLink: 'https://drive.google.com' },
+          { id: 't_3', title: 'فيديو تعريفي 45 ثانية - عيادات النخبة', clientId: 'c_2', assignedTo: 'u_editor', status: 'قيد الانتظار', priority: 'متوسطة', dueDate: '2026-12-30', deliveryLink: '' },
+          { id: 't_4', title: 'تحليل نتائج حملات الأسبوع الماضي', clientId: 'c_2', assignedTo: 'u_yasser', status: 'مكتمل', priority: 'متوسطة', dueDate: '2026-12-23', deliveryLink: 'https://docs.google.com' }
+        ],
+        contracts: [
+          {
+            id: 'ct_1', contractNumber: 'MEEM-2026-001', clientId: 'c_1', clientName: 'مطاعم مذاق الشرق',
+            monthlyValue: 18000, adBudgetNote: 'ميزانية الإعلانات 65,000 ج.م تُسدد منفصلة مباشرة للمنصات أو كعهدة مستقلة.',
+            startDate: '2026-12-01', endDate: '2027-06-01', status: 'ساري',
+            terms: '1. تلتزم شركة MEEM Marketing بإدارة الحملات الإعلانية وإنتاج المحتوى المرئي المتفق عليه شهرياً.\n2. تُستحق أتعاب الإدارة الشهرية مقدماً في بداية كل شهر ميلادي.\n3. لا تشمل أتعاب الإدارة الميزانية الإعلانية المدفوعة لمنصات Meta / TikTok / Google.\n4. يلتزم الطرف الأول بتوفير المواد الخام والصلاحيات اللازمة خلال 48 ساعة من الطلب.'
+          },
+          {
+            id: 'ct_2', contractNumber: 'MEEM-2026-002', clientId: 'c_2', clientName: 'عيادات النخبة للتجميل',
+            monthlyValue: 25000, adBudgetNote: 'ميزانية الإعلانات 90,000 ج.م منفصلة عن أتعاب الإدارة.',
+            startDate: '2026-12-10', endDate: '2027-03-10', status: 'ساري',
+            terms: '1. إدارة كاملة لحملات توليد العملاء المحتملين (Leads).\n2. تسليم 4 فيديوهات مونتاج وموشن جرافيك شهرياً.\n3. تقارير أداء أسبوعية وشهرية شفافة.'
+          }
+        ],
+        finance: [
+          { id: 'f_1', title: 'أتعاب إدارة ديسمبر - مطاعم مذاق الشرق', type: 'management_fee', amount: 18000, date: '2026-12-01', status: 'مدفوع' },
+          { id: 'f_2', title: 'أتعاب إدارة ديسمبر - عيادات النخبة', type: 'management_fee', amount: 25000, date: '2026-12-10', status: 'مدفوع' },
+          { id: 'f_3', title: 'عهدة إعلانات Meta - مطاعم مذاق الشرق', type: 'ad_spend', amount: 65000, date: '2026-12-03', status: 'مدفوع' },
+          { id: 'f_4', title: 'عهدة إعلانات Meta - عيادات النخبة', type: 'ad_spend', amount: 90000, date: '2026-12-11', status: 'مدفوع' },
+          { id: 'f_5', title: 'اشتراك Adobe Creative Cloud & Envato', type: 'expense', amount: 3800, date: '2026-12-05', status: 'مدفوع' },
+          { id: 'f_6', title: 'رواتب الفريق (تقديري)', type: 'salary', amount: 37000, date: '2026-12-25', status: 'قيد المراجعة' }
+        ],
+        itAssets: [
+          { id: 'a_1', name: 'Workstation RTX 4070 / 32GB RAM', serial: 'MEEM-PC-01', assignedTo: 'u_editor', status: 'ممتازة' },
+          { id: 'a_2', name: 'MacBook Pro M3 Pro 14"', serial: 'MEEM-MB-02', assignedTo: 'u_yasser', status: 'ممتازة' },
+          { id: 'a_3', name: 'Dell Precision Server & Backup NAS', serial: 'MEEM-IT-01', assignedTo: 'u_it', status: 'ممتازة' }
+        ],
+        itSubscriptions: [
+          { id: 's_1', name: 'Adobe Creative Cloud (Teams)', assignedTo: 'u_editor', cost: 2400, renewal: '2027-01-05' },
+          { id: 's_2', name: 'Envato Elements Annual', assignedTo: 'u_editor', cost: 900, renewal: '2027-01-18' },
+          { id: 's_3', name: 'Google Workspace Business', assignedTo: 'u_it', cost: 1100, renewal: '2027-01-01' }
+        ],
+        itVault: [
+          { id: 'v_1', platform: 'Meta Business Manager', owner: 'مطاعم مذاق الشرق', login: 'ads@mazaq.com', password: 'MazaqAds#2027', scope: 'ads' },
+          { id: 'v_2', platform: 'TikTok Ads Manager', owner: 'عيادات النخبة', login: 'media@nukhba.com', password: 'NukhbaTT#2027', scope: 'ads' },
+          { id: 'v_3', platform: 'Cloud Hosting / Domain', owner: 'MEEM Marketing', login: 'it@meem.com', password: 'MeemHost!2027', scope: 'admin' }
+        ],
+        itTickets: [
+          { id: 'tk_1', title: 'ترقية مساحة التخزين لجهاز المونتاج (2TB NVMe)', requesterId: 'u_editor', status: 'مفتوحة', priority: 'متوسطة', date: '2026-12-23' },
+          { id: 'tk_2', title: 'إضافة Two-Factor لحساب Meta الإعلاني الجديد', requesterId: 'u_yasser', status: 'تم الحل', priority: 'عالية', date: '2026-12-20' }
+        ],
+        chatMessages: [
+          { id: 'm_1', roomId: 'ch_general', senderId: 'u_it', text: 'أهلاً @الجميع تم إطلاق MEEM Marketing OS v3.2 بالهوية الجديدة (الأسود والأحمر) وتفعيل قفل التعديل الحصري لحساب الـ IT لضمان سلامة البيانات.', timestamp: '2026-12-24 09:00', ts: Date.now() - 3600000, pinned: true, reactions: { '🔥': ['u_ceo', 'u_yasser'] } },
+          { id: 'm_2', roomId: 'ch_editing', senderId: 'u_yasser', text: '@محمد النوجري يا ريت نراجع ريلز عرض الشتاء النهاردة قبل الإطلاق.', timestamp: '2026-12-24 10:10', ts: Date.now() - 2400000, reactions: {} },
+          { id: 'm_3', roomId: 'ch_editing', senderId: 'u_editor', text: 'جاهز يا هندسة @محمد ياسر رفعته على اللينك اللي في المهمة.', timestamp: '2026-12-24 10:18', ts: Date.now() - 1800000, reactions: { '✅': ['u_yasser'] } }
+        ],
+        announcements: [
+          { id: 'ann_1', title: 'إطلاق الهوية الجديدة MEEM Marketing OS v3.2', body: 'تم اعتماد ألوان اللوجو الجديد (الأسود والأحمر) مع قفل التعديل في السيستم ليكون حصرياً لحساب الـ IT (عبدالرحمن مصبح). الشات وتأكيد التعميمات متاحان للجميع.', priority: 'هام', authorId: 'u_it', authorName: 'عبدالرحمن مصبح', timestamp: '2026-12-24 09:00', ts: Date.now() - 3600000, readBy: ['u_it'], active: true }
+        ],
+        activityLogs: [
+          { id: 'log_1', actor: 'عبدالرحمن مصبح', role: 'it', section: 'النظام والأمان', action: 'تحديث MEEM Marketing OS إلى v3.2 وتفعيل قفل التعديل الحصري للـ IT', timestamp: '2026-12-24 09:00', ts: Date.now() - 3600000, isBlocked: false }
+        ]
+      };
+    }
+
+    // ==================== 3. STATE & STORAGE ENGINE ====================
+    let state = loadState();
+    let currentUser = null;
+    let currentView = 'dashboard';
+    let tasksViewMode = 'kanban';
+    let itSubTab = 'assets';
+    let activeChatRoom = 'ch_general';
+    let replyToMsgId = null;
+    let soundEnabled = true;
+    let charts = {};
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          // Ensure exact 4 seed users always exist with updated IT credentials
+          SEED_USERS.forEach(su => {
+            const idx = (parsed.users || []).findIndex(u => u.id === su.id);
+            if (idx === -1) (parsed.users = parsed.users || []).push({ ...su });
+          });
+          return { ...buildDefaultState(), ...parsed };
+        }
+      } catch (e) {}
+      const def = buildDefaultState();
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(def)); } catch (e) {}
+      return def;
+    }
+
+    function saveState(broadcast = true) {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      if (broadcast && syncChannel) {
+        syncChannel.postMessage({ type: 'SYNC_STATE', ts: Date.now() });
+      }
+    }
+
+    if (syncChannel) {
+      syncChannel.onmessage = () => {
+        state = loadState();
+        refreshAllLogos();
+        if (currentUser) {
+          renderAnnouncementBanner();
+          renderLockBar();
+          renderCurrentView(true);
+        }
+      };
+    }
+
+    // ==================== 4. HELPERS & RBAC GUARDS ====================
+    const escapeHtml = (s = '') => String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    const nowStamp = () => new Date().toISOString().slice(0, 16).replace('T', ' ');
+    const formatMoney = (n) => `${Number(n || 0).toLocaleString('en-US')} ${state.settings.currency || 'ج.م'}`;
+    const getUserName = (id) => (state.users.find(u => u.id === id) || {}).name || 'غير محدد';
+    const getClientName = (id) => (state.clients.find(c => c.id === id) || {}).name || 'غير محدد';
+    const genId = (p = 'id') => `${p}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+
+    const isIT = () => currentUser && currentUser.role === 'it';
+    const isExec = () => currentUser && (currentUser.role === 'it' || currentUser.role === 'ceo');
+    const canEdit = () => {
+      if (!currentUser) return false;
+      if (isIT()) return true;
+      return !state.systemLock.editLockEnabled && currentUser.role === 'ceo';
+    };
+
+    function guardEdit(actionLabel) {
+      if (canEdit()) return true;
+      showToast('التعديل مقفول حالياً ومتاح حصرياً لحساب الـ IT: عبدالرحمن مصبح', 'error');
+      state.activityLogs.unshift({
+        id: genId('log'), actor: currentUser.name, role: currentUser.role,
+        section: 'الأمان (محاولة مرفوضة)', action: `محاولة مرفوضة: ${actionLabel}`,
+        timestamp: nowStamp(), ts: Date.now(), isBlocked: true
+      });
+      saveState();
+      return false;
+    }
+
+    function logActivity(section, action) {
+      state.activityLogs.unshift({
+        id: genId('log'), actor: currentUser ? currentUser.name : 'النظام',
+        role: currentUser ? currentUser.role : 'it', section, action,
+        timestamp: nowStamp(), ts: Date.now(), isBlocked: false
+      });
+      saveState();
+    }
+
+    function playPing() {
+      if (!soundEnabled) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = 660;
+        gain.gain.value = 0.05;
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(); osc.stop(ctx.currentTime + 0.12);
+      } catch (e) {}
+    }
+
+    function showToast(msg, type = 'success') {
+      const box = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const cls = type === 'error' ? 'bg-[#E60000] text-white' : type === 'info' ? 'bg-[#0A0A0A] text-white' : 'bg-emerald-600 text-white';
+      el.className = `${cls} px-4 py-3 rounded-2xl shadow-xl text-xs font-bold flex items-center gap-2 border border-white/10`;
+      el.innerHTML = `<i class="fa-solid ${type === 'error' ? 'fa-shield-halved' : type === 'info' ? 'fa-circle-info' : 'fa-circle-check'}"></i><span>${escapeHtml(msg)}</span>`;
+      box.appendChild(el);
+      setTimeout(() => el.remove(), 3600);
+    }
+
+    function copyText(text, successMsg = 'تم النسخ بنجاح') {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); showToast(successMsg); } catch { showToast('تعذر النسخ', 'error'); }
+      ta.remove();
+    }
+
+    // ==================== 5. MODAL HELPERS ====================
+    function openModal(title, html) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').innerHTML = html;
+      document.getElementById('modal-overlay').classList.remove('hidden');
+    }
+    function closeModal() { document.getElementById('modal-overlay').classList.add('hidden'); }
+    document.getElementById('modal-close-btn').addEventListener('click', closeModal);
+    document.getElementById('modal-overlay').addEventListener('click', e => { if (e.target.id === 'modal-overlay') closeModal(); });
+    document.getElementById('close-print-btn').addEventListener('click', () => document.getElementById('print-overlay').classList.add('hidden'));
+
+    // ==================== 6. LOGIN & SHELL ====================
+    refreshAllLogos();
+
+    document.getElementById('toggle-login-pw').addEventListener('click', () => {
+      const inp = document.getElementById('login-password');
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+    });
+
+    document.getElementById('login-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const uname = document.getElementById('login-username').value.trim().toLowerCase();
+      const pw = document.getElementById('login-password').value;
+      const err = document.getElementById('login-error');
+      const user = state.users.find(u => u.username.trim().toLowerCase() === uname && u.password === pw);
+      if (!user || !user.active) {
+        err.textContent = user && !user.active ? 'تم إيقاف هذا الحساب من قبل إدارة الـ IT.' : 'بيانات الدخول غير صحيحة. يرجى التحقق والمحاولة مرة أخرى.';
+        err.classList.remove('hidden');
+        return;
+      }
+      err.classList.add('hidden');
+      currentUser = user;
+      currentView = 'dashboard';
+      enterApp();
+    });
+
+    document.getElementById('logout-btn').addEventListener('click', () => {
+      currentUser = null;
+      document.getElementById('login-password').value = '';
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('login-view').classList.remove('hidden');
+    });
+
+    document.getElementById('open-sidebar-btn').addEventListener('click', () => {
+      document.getElementById('sidebar').classList.remove('translate-x-full');
+      document.getElementById('sidebar-backdrop').classList.remove('hidden');
+    });
+    const closeSidebar = () => {
+      document.getElementById('sidebar').classList.add('translate-x-full');
+      document.getElementById('sidebar-backdrop').classList.add('hidden');
+    };
+    document.getElementById('close-sidebar-btn').addEventListener('click', closeSidebar);
+    document.getElementById('sidebar-backdrop').addEventListener('click', closeSidebar);
+    document.getElementById('sound-toggle-btn').addEventListener('click', e => {
+      soundEnabled = !soundEnabled;
+      e.currentTarget.innerHTML = `<i class="fa-solid ${soundEnabled ? 'fa-volume-high' : 'fa-volume-xmark text-red-500'}"></i>`;
+      showToast(soundEnabled ? 'تم تفعيل صوت الإشعارات' : 'تم كتم صوت الإشعارات', 'info');
+    });
+    document.getElementById('header-broadcast-btn').addEventListener('click', openBroadcastModal);
+
+    function enterApp() {
+      document.getElementById('login-view').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+      document.getElementById('sidebar-user-name').textContent = currentUser.name;
+      document.getElementById('sidebar-user-role').textContent = currentUser.jobTitle;
+      document.getElementById('sidebar-avatar').textContent = currentUser.name.split(' ').map(w => w[0]).slice(0, 2).join('');
+      const rm = ROLE_META[currentUser.role] || ROLE_META.editor;
+      const rb = document.getElementById('role-badge');
+      rb.className = `hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border ${rm.cls}`;
+      rb.innerHTML = `<i class="fa-solid ${isIT() ? 'fa-shield-halved' : 'fa-lock'} text-[10px]"></i><span>${rm.label}</span>`;
+      const bBtn = document.getElementById('header-broadcast-btn');
+      if (isIT()) { bBtn.classList.remove('hidden'); bBtn.classList.add('inline-flex'); } else { bBtn.classList.add('hidden'); bBtn.classList.remove('inline-flex'); }
+      refreshAllLogos();
+      buildSidebar();
+      renderAnnouncementBanner();
+      renderLockBar();
+      renderCurrentView();
+      showToast(`مرحباً بك يا ${currentUser.name}`);
+    }
+
+    function getNavItems() {
+      const r = currentUser.role;
+      const base = [
+        { id: 'dashboard', label: 'لوحة التحكم التنفيذية', icon: 'fa-chart-pie' },
+        { id: 'chat', label: 'شات الفريق اللحظي', icon: 'fa-comments' }
+      ];
+      if (r === 'it' || r === 'ceo') {
+        return [
+          ...base,
+          { id: 'crm', label: 'العملاء والـ CRM', icon: 'fa-briefcase' },
+          { id: 'contracts', label: 'عقود العملاء (PDF)', icon: 'fa-file-contract' },
+          { id: 'tasks', label: 'المهام والتشغيل', icon: 'fa-list-check' },
+          { id: 'hr', label: 'الموظفين والـ HR', icon: 'fa-users-gear' },
+          { id: 'finance', label: 'الحسابات والمالية', icon: 'fa-wallet' },
+          { id: 'it', label: 'قسم الـ IT والأصول', icon: 'fa-server' },
+          { id: 'settings', label: isIT() ? 'الإعدادات وقفل السيستم' : 'الإعدادات والنسخ الاحتياطي', icon: 'fa-sliders' }
+        ];
+      }
+      if (r === 'media_buyer') {
+        return [
+          ...base,
+          { id: 'crm', label: 'العملاء وميزانيات الإعلانات', icon: 'fa-briefcase' },
+          { id: 'tasks', label: 'المهام والتشغيل', icon: 'fa-list-check' },
+          { id: 'it', label: 'خزنة منصات الإعلانات', icon: 'fa-key' }
+        ];
+      }
+      return [
+        ...base,
+        { id: 'crm', label: 'عملائي والهوية البصرية', icon: 'fa-folder-open' },
+        { id: 'tasks', label: 'مهام الفيديو والموشن', icon: 'fa-film' },
+        { id: 'it', label: 'عهدتي التقنية والدعم', icon: 'fa-laptop' }
+      ];
+    }
+
+    function buildSidebar() {
+      const nav = document.getElementById('sidebar-nav');
+      nav.innerHTML = getNavItems().map(item => `
+        <button data-nav="${item.id}" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition ${currentView === item.id ? 'bg-[#E60000] text-white meem-red-glow' : 'text-zinc-400 hover:text-white hover:bg-zinc-900'}">
+          <i class="fa-solid ${item.icon} w-4 text-center"></i>
+          <span class="truncate">${item.label}</span>
+        </button>
+      `).join('');
+      nav.querySelectorAll('[data-nav]').forEach(btn => btn.addEventListener('click', () => {
+        currentView = btn.dataset.nav;
+        buildSidebar();
+        closeSidebar();
+        renderCurrentView();
+      }));
+    }
+
+    function renderAnnouncementBanner() {
+      const box = document.getElementById('announcement-banner');
+      const latest = state.announcements.find(a => a.active !== false);
+      if (!latest || !currentUser) { box.classList.add('hidden'); return; }
+      const isRead = (latest.readBy || []).includes(currentUser.id);
+      if (isRead && !isExec()) { box.classList.add('hidden'); return; }
+      const readers = state.users.filter(u => u.id !== latest.authorId).map(u => `${u.name} ${(latest.readBy || []).includes(u.id) ? '✓' : '⏳'}`).join(' • ');
+      box.classList.remove('hidden');
+      box.innerHTML = `
+        <div class="bg-[#0A0A0A] text-white rounded-2xl p-4 border-r-4 border-[#E60000] shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded bg-[#E60000] text-[10px] font-bold">${escapeHtml(latest.priority)}</span><h4 class="font-extrabold text-sm">${escapeHtml(latest.title)}</h4></div>
+            <p class="text-xs text-zinc-300 mt-1">${escapeHtml(latest.body)}</p>
+            ${isExec() ? `<p class="text-[10px] text-zinc-400 mt-1.5 font-bold">حالة الاطلاع: ${escapeHtml(readers)}</p>` : ''}
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            ${!isRead ? `<button id="ack-ann-btn" class="px-3.5 py-2 rounded-xl bg-white text-[#0A0A0A] text-xs font-extrabold hover:bg-zinc-200">تم الاطلاع ✓</button>` : ''}
+            ${isIT() ? `<button id="close-ann-btn" class="px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold">إغلاق</button>` : ''}
+          </div>
+        </div>`;
+      document.getElementById('ack-ann-btn')?.addEventListener('click', () => {
+        latest.readBy = Array.from(new Set([...(latest.readBy || []), currentUser.id]));
+        saveState(); renderAnnouncementBanner(); showToast('تم تسجيل اطلاعك على التعميم ✓');
+      });
+      document.getElementById('close-ann-btn')?.addEventListener('click', () => {
+        if (!guardEdit('إغلاق التعميم')) return;
+        latest.active = false; saveState(); renderAnnouncementBanner();
+      });
+    }
+
+    function renderLockBar() {
+      const bar = document.getElementById('lock-status-bar');
+      if (!currentUser || isIT() || !state.systemLock.editLockEnabled) { bar.classList.add('hidden'); return; }
+      bar.classList.remove('hidden');
+      bar.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2 rounded-xl bg-zinc-900 text-white text-xs font-bold border border-zinc-800">
+          <span><i class="fa-solid fa-lock text-[#E60000] ml-2"></i>${currentUser.role === 'ceo' ? 'صلاحية CEO (اطلاع كامل) — التعديل مقفول حالياً ومتاح حصرياً للـ IT: عبدالرحمن مصبح.' : 'وضع القراءة فقط — التعديل مقفول حالياً ومتاح حصرياً للـ IT: عبدالرحمن مصبح.'}</span>
+          <span class="text-[11px] text-zinc-400">الشات وتأكيد التعميمات متاحان للجميع</span>
+        </div>`;
+    }
+
+    // ==================== 7. VIEW ROUTER ====================
+    function renderCurrentView(keepScroll = false) {
+      const titles = {
+        dashboard: ['لوحة التحكم التنفيذية', 'مؤشرات الأداء المباشرة لشركة MEEM Marketing'],
+        chat: ['شات الفريق اللحظي', 'تواصل فوري بين أعضاء الفريق عبر القنوات والرسائل الخاصة'],
+        crm: ['العملاء والـ CRM', 'إدارة العملاء النشطين، خط المبيعات، وقائمة التجهيز'],
+        contracts: ['عقود العملاء', 'معاينة رسمية A4 وطباعة بصيغة PDF بهوية MEEM'],
+        tasks: ['المهام والتشغيل', 'لوحة كانبان وجدول متابعة التسليمات'],
+        hr: ['الموظفين والـ HR', 'دليل الفريق، كلمات المرور، ومصفوفة الصلاحيات RBAC'],
+        finance: ['الحسابات والمالية', 'فصل تام بين أتعاب الإدارة وميزانيات الإعلانات'],
+        it: ['قسم الـ IT والأصول الرقمية', 'الأجهزة، الاشتراكات، خزنة الحسابات، وتذاكر الدعم'],
+        settings: ['الإعدادات وقفل السيستم', 'رفع اللوجو، قفل التعديل، النسخ الاحتياطي، وسجل الأمان']
+      };
+      const [t, s] = titles[currentView] || titles.dashboard;
+      document.getElementById('page-title').textContent = t;
+      document.getElementById('page-subtitle').textContent = s;
+
+      destroyCharts();
+      const c = document.getElementById('view-container');
+      switch (currentView) {
+        case 'dashboard': c.innerHTML = viewDashboard(); initDashboardCharts(); break;
+        case 'chat': c.innerHTML = viewChat(); if (!keepScroll) scrollChatBottom(); break;
+        case 'crm': c.innerHTML = viewCRM(); break;
+        case 'contracts': if (isExec()) c.innerHTML = viewContracts(); break;
+        case 'tasks': c.innerHTML = viewTasks(); break;
+        case 'hr': if (isExec()) c.innerHTML = viewHR(); break;
+        case 'finance': if (isExec()) c.innerHTML = viewFinance(); break;
+        case 'it': c.innerHTML = viewIT(); break;
+        case 'settings': if (isExec()) c.innerHTML = viewSettings(); break;
+      }
+      bindCurrentViewEvents();
+    }
+
+    function destroyCharts() {
+      Object.values(charts).forEach(ch => { try { ch.destroy(); } catch (e) {} });
+      charts = {};
+    }
+
+    // ==================== 8. MODULE VIEWS ====================
+    function viewDashboard() {
+      const activeTasks = state.tasks.filter(t => t.status !== 'مكتمل').length;
+      const pendingApprovals = state.tasks.filter(t => t.status === 'مراجعة داخلية' || t.status === 'مراجعة العميل').length;
+      if (isExec()) {
+        const fees = state.finance.filter(f => f.type === 'management_fee').reduce((s, f) => s + Number(f.amount || 0), 0);
+        const ads = state.finance.filter(f => f.type === 'ad_spend').reduce((s, f) => s + Number(f.amount || 0), 0);
+        const exp = state.finance.filter(f => f.type === 'expense' || f.type === 'salary').reduce((s, f) => s + Number(f.amount || 0), 0);
+        return `
+          <div class="space-y-6">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div class="bg-white p-5 rounded-2xl border border-zinc-200 shadow-sm"><p class="text-xs font-bold text-zinc-500">العملاء النشطين</p><p class="text-2xl font-black text-[#0A0A0A] mt-1">${state.clients.length}</p><span class="text-[11px] font-bold text-emerald-600">+ ${state.leads.length} عملاء محتملين</span></div>
+              <div class="bg-white p-5 rounded-2xl border border-zinc-200 shadow-sm"><p class="text-xs font-bold text-zinc-500">المهام النشطة</p><p class="text-2xl font-black text-[#0A0A0A] mt-1">${activeTasks}</p><span class="text-[11px] font-bold text-[#E60000]">${pendingApprovals} بانتظار المراجعة</span></div>
+              <div class="bg-[#0A0A0A] text-white p-5 rounded-2xl shadow-sm"><p class="text-xs font-bold text-zinc-400">أتعاب الإدارة (Management Fees)</p><p class="text-2xl font-black text-white mt-1">${formatMoney(fees)}</p><span class="text-[11px] font-bold text-emerald-400">صافي تقريبي: ${formatMoney(fees - exp)}</span></div>
+              <div class="bg-red-50 p-5 rounded-2xl border border-red-200 shadow-sm"><p class="text-xs font-bold text-[#D90429]">عهد الإعلانات (Ad Spend)</p><p class="text-2xl font-black text-[#E60000] mt-1">${formatMoney(ads)}</p><span class="text-[11px] font-bold text-zinc-600">مفصولة عن أتعاب الشركة</span></div>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <div class="lg:col-span-2 bg-white p-5 rounded-2xl border border-zinc-200 shadow-sm"><h3 class="text-sm font-black mb-3">أتعاب الإدارة مقابل عهد الإعلانات والمصروفات</h3><div class="h-64"><canvas id="chart-rev"></canvas></div></div>
+              <div class="bg-white p-5 rounded-2xl border border-zinc-200 shadow-sm"><h3 class="text-sm font-black mb-3">توزيع حالات المهام</h3><div class="h-64"><canvas id="chart-tasks"></canvas></div></div>
+            </div>
+            <div class="bg-white rounded-2xl border border-zinc-200 shadow-sm overflow-hidden">
+              <div class="px-5 py-3.5 border-b border-zinc-200 bg-zinc-50 flex justify-between items-center"><h3 class="text-sm font-black">آخر سجل النشاط والأمان</h3><button data-goto="settings" class="text-xs font-bold text-[#E60000] hover:underline">عرض السجل الكامل ←</button></div>
+              <div class="divide-y divide-zinc-100">${state.activityLogs.slice(0, 5).map(l => `<div class="px-5 py-3 flex flex-wrap justify-between gap-2 text-xs ${l.isBlocked ? 'bg-red-50' : ''}"><span><strong class="${l.isBlocked ? 'text-[#E60000]' : 'text-[#0A0A0A]'}">${escapeHtml(l.actor)}</strong> — ${escapeHtml(l.action)}</span><span class="font-mono text-zinc-400">${escapeHtml(l.timestamp)}</span></div>`).join('')}</div>
+            </div>
+          </div>`;
+      }
+      const myTasks = state.tasks.filter(t => t.assignedTo === currentUser.id);
+      return `
+        <div class="space-y-6">
+          <div class="bg-[#0A0A0A] text-white p-6 rounded-3xl border-r-4 border-[#E60000] shadow-lg flex flex-wrap items-center justify-between gap-4">
+            <div><h3 class="text-xl font-black">أهلاً يا ${escapeHtml(currentUser.name)}</h3><p class="text-xs text-zinc-400 mt-1">${escapeHtml(currentUser.jobTitle)} — لديك ${myTasks.filter(t => t.status !== 'مكتمل').length} مهام قيد العمل</p></div>
+            <div class="flex gap-2">
+              <button data-goto="chat" class="px-4 py-2 rounded-xl bg-[#E60000] hover:bg-[#D90429] text-white text-xs font-extrabold"><i class="fa-solid fa-comments ml-1"></i>فتح شات الفريق</button>
+              <button data-goto="tasks" class="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-bold">عرض المهام</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="bg-white p-5 rounded-2xl border shadow-sm"><p class="text-xs font-bold text-zinc-500">إجمالي مهامي</p><p class="text-2xl font-black mt-1">${myTasks.length}</p></div>
+            <div class="bg-white p-5 rounded-2xl border shadow-sm"><p class="text-xs font-bold text-zinc-500">مهام مكتملة</p><p class="text-2xl font-black text-emerald-600 mt-1">${myTasks.filter(t => t.status === 'مكتمل').length}</p></div>
+            <div class="bg-white p-5 rounded-2xl border shadow-sm"><p class="text-xs font-bold text-zinc-500">العملاء المسندين</p><p class="text-2xl font-black text-[#E60000] mt-1">${state.clients.filter(c => (c.assignedEmployees || []).includes(currentUser.id)).length}</p></div>
+          </div>
+        </div>`;
+    }
+
+    function initDashboardCharts() {
+      if (!isExec() || typeof Chart === 'undefined') return;
+      const revCtx = document.getElementById('chart-rev');
+      if (revCtx) {
+        const fees = state.finance.filter(f => f.type === 'management_fee').reduce((s, f) => s + Number(f.amount || 0), 0);
+        const ads = state.finance.filter(f => f.type === 'ad_spend').reduce((s, f) => s + Number(f.amount || 0), 0);
+        const exp = state.finance.filter(f => f.type === 'expense' || f.type === 'salary').reduce((s, f) => s + Number(f.amount || 0), 0);
+        charts.rev = new Chart(revCtx, {
+          type: 'bar',
+          data: {
+            labels: ['أتعاب الإدارة', 'عهد الإعلانات', 'المصروفات والرواتب'],
+            datasets: [{ label: 'المبلغ (ج.م)', data: [fees, ads, exp], backgroundColor: ['#0A0A0A', '#E60000', '#71717A'], borderRadius: 10 }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+        });
+      }
+      const tCtx = document.getElementById('chart-tasks');
+      if (tCtx) {
+        charts.tasks = new Chart(tCtx, {
+          type: 'doughnut',
+          data: {
+            labels: TASK_STATUSES,
+            datasets: [{ data: TASK_STATUSES.map(st => state.tasks.filter(t => t.status === st).length), backgroundColor: ['#A1A1AA', '#0A0A0A', '#E60000', '#F59E0B', '#10B981'] }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+        });
+      }
+    }
+
+    function viewCRM() {
+      const r = currentUser.role;
+      const list = r === 'editor' ? state.clients.filter(c => (c.assignedEmployees || []).includes(currentUser.id)) : state.clients;
+      return `
+        <div class="space-y-6">
+          <div class="flex flex-wrap justify-between items-center gap-3 bg-white p-4 rounded-2xl border shadow-sm">
+            <h3 class="text-sm font-black">العملاء النشطين (${list.length})</h3>
+            ${canEdit() ? `<button id="btn-add-client" class="px-4 py-2 rounded-xl bg-[#E60000] text-white text-xs font-extrabold">+ إضافة عميل جديد</button>` : `<span class="text-xs font-bold text-zinc-500"><i class="fa-solid fa-lock ml-1 text-[#E60000]"></i>عرض فقط</span>`}
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            ${list.map(c => {
+              const ob = c.onboarding || {};
+              const done = ONBOARDING_STEPS.filter(s => ob[s.key]).length;
+              return `
+                <div class="bg-white p-5 rounded-2xl border border-zinc-200 shadow-sm space-y-3">
+                  <div class="flex justify-between items-start gap-2">
+                    <div><h4 class="font-black text-[#0A0A0A]">${escapeHtml(c.name)}</h4><p class="text-[11px] text-zinc-500">${escapeHtml(c.industry)}</p></div>
+                    <span class="px-2 py-0.5 rounded-lg bg-zinc-900 text-white text-[10px] font-bold">${escapeHtml(c.status)}</span>
+                  </div>
+                  ${r !== 'editor' ? `
+                    <div class="grid ${isExec() ? 'grid-cols-2' : 'grid-cols-1'} gap-2 text-xs">
+                      ${isExec() ? `<div class="bg-zinc-100 p-2.5 rounded-xl"><p class="text-[10px] text-zinc-500">أتعاب الإدارة</p><p class="font-black text-[#0A0A0A]">${formatMoney(c.packagePrice)}</p></div>` : ''}
+                      <div class="bg-red-50 p-2.5 rounded-xl border border-red-100"><p class="text-[10px] text-[#D90429]">ميزانية الإعلانات</p><p class="font-black text-[#E60000]">${formatMoney(c.adBudget)}</p></div>
+                    </div>` : ''}
+                  <p class="text-xs text-zinc-600 bg-zinc-50 p-2.5 rounded-xl border border-zinc-100">${escapeHtml(c.brief)}</p>
+                  <div class="flex items-center justify-between pt-1">
+                    <button data-ob-client="${c.id}" class="text-xs font-extrabold text-[#E60000] hover:underline">قائمة التجهيز (${done}/6)</button>
+                    <a href="${escapeHtml(c.assetsLink)}" target="_blank" class="text-xs font-bold text-zinc-600 hover:text-[#0A0A0A]">ملفات الهوية ↗</a>
+                  </div>
+                </div>`;
+            }).join('')}
+          </div>
+          ${isExec() ? `
+            <div class="bg-white rounded-2xl border shadow-sm overflow-hidden">
+              <div class="px-5 py-3.5 border-b bg-zinc-50 font-black text-sm">خط المبيعات (Sales Pipeline) — ${state.leads.length}</div>
+              <div class="overflow-x-auto"><table class="w-full text-right text-xs min-w-[560px]"><thead><tr class="bg-zinc-50 border-b text-zinc-500 font-extrabold"><th class="py-3 px-4">العميل المحتمل</th><th class="py-3 px-4">التواصل</th><th class="py-3 px-4">المصدر</th><th class="py-3 px-4">المرحلة</th><th class="py-3 px-4">القيمة التقديرية</th></tr></thead><tbody class="divide-y">${state.leads.map(l => `<tr><td class="py-3 px-4 font-bold">${escapeHtml(l.name)}</td><td class="py-3 px-4 font-mono">${escapeHtml(l.contact)}</td><td class="py-3 px-4">${escapeHtml(l.source)}</td><td class="py-3 px-4"><span class="px-2 py-0.5 rounded bg-red-50 text-[#E60000] font-bold">${escapeHtml(l.stage)}</span></td><td class="py-3 px-4 font-extrabold">${formatMoney(l.value)}</td></tr>`).join('')}</tbody></table></div>
+            </div>` : ''}
+        </div>`;
+    }
+
+    function viewContracts() {
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-wrap justify-between items-center gap-3 bg-white p-4 rounded-2xl border shadow-sm">
+            <div><h3 class="text-sm font-black">عقود العملاء الرسمية (${state.contracts.length})</h3><p class="text-xs text-zinc-500">جاهزة للمعاينة والطباعة A4 / PDF بهوية MEEM Marketing</p></div>
+            ${canEdit() ? `<button id="btn-add-contract" class="px-4 py-2 rounded-xl bg-[#E60000] text-white text-xs font-extrabold">+ عقد جديد</button>` : `<span class="text-xs font-bold text-zinc-500"><i class="fa-solid fa-lock ml-1 text-[#E60000]"></i>طباعة PDF متاحة • التعديل للـ IT</span>`}
+          </div>
+          <div class="bg-white rounded-2xl border shadow-sm overflow-x-auto">
+            <table class="w-full text-right text-sm min-w-[650px]">
+              <thead><tr class="bg-zinc-50 border-b text-xs font-extrabold text-zinc-500"><th class="py-3 px-4">رقم العقد</th><th class="py-3 px-4">العميل</th><th class="py-3 px-4">الأتعاب الشهرية</th><th class="py-3 px-4">المدة</th><th class="py-3 px-4 text-center">إجراء</th></tr></thead>
+              <tbody class="divide-y">${state.contracts.map(c => `<tr><td class="py-3 px-4 font-mono text-xs font-bold text-[#E60000]">${escapeHtml(c.contractNumber)}</td><td class="py-3 px-4 font-bold">${escapeHtml(c.clientName)}</td><td class="py-3 px-4 font-black">${formatMoney(c.monthlyValue)}</td><td class="py-3 px-4 text-xs font-mono">${escapeHtml(c.startDate)} → ${escapeHtml(c.endDate)}</td><td class="py-3 px-4 text-center"><button data-print-contract="${c.id}" class="px-3.5 py-1.5 rounded-xl bg-[#0A0A0A] hover:bg-[#E60000] text-white text-xs font-bold transition"><i class="fa-solid fa-print ml-1"></i>معاينة A4 / PDF</button></td></tr>`).join('')}</tbody>
+            </table>
+          </div>
+        </div>`;
+    }
+
+    function viewTasks() {
+      const list = currentUser.role === 'editor' ? state.tasks.filter(t => t.assignedTo === currentUser.id) : state.tasks;
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-wrap justify-between items-center gap-3 bg-white p-4 rounded-2xl border shadow-sm">
+            <div class="flex items-center gap-2">
+              <button data-task-mode="kanban" class="px-3 py-1.5 rounded-xl text-xs font-bold ${tasksViewMode === 'kanban' ? 'bg-[#0A0A0A] text-white' : 'bg-zinc-100 text-zinc-600'}">كانبان</button>
+              <button data-task-mode="table" class="px-3 py-1.5 rounded-xl text-xs font-bold ${tasksViewMode === 'table' ? 'bg-[#0A0A0A] text-white' : 'bg-zinc-100 text-zinc-600'}">جدول</button>
+            </div>
+            ${canEdit() ? `<button id="btn-add-task" class="px-4 py-2 rounded-xl bg-[#E60000] text-white text-xs font-extrabold">+ مهمة جديدة</button>` : `<span class="text-xs font-bold text-zinc-500"><i class="fa-solid fa-lock ml-1 text-[#E60000]"></i>عرض فقط (التعديل للـ IT)</span>`}
+          </div>
+          ${tasksViewMode === 'kanban' ? `
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3">
+              ${TASK_STATUSES.map(st => `
+                <div class="bg-zinc-100 p-3 rounded-2xl border border-zinc-200 space-y-2.5 min-h-[260px]">
+                  <div class="flex justify-between items-center text-xs font-black text-zinc-800 px-1"><span>${st}</span><span class="px-2 py-0.5 rounded bg-white text-[10px]">${list.filter(t => t.status === st).length}</span></div>
+                  ${list.filter(t => t.status === st).map(t => `
+                    <div class="bg-white p-3.5 rounded-xl border border-zinc-200 shadow-sm space-y-2">
+                      <p class="text-xs font-extrabold text-[#0A0A0A]">${escapeHtml(t.title)}</p>
+                      <p class="text-[10px] text-zinc-500">${escapeHtml(getClientName(t.clientId))} • ${escapeHtml(getUserName(t.assignedTo))}</p>
+                      <div class="flex items-center justify-between pt-1">
+                        <span class="text-[10px] font-mono text-zinc-400">${escapeHtml(t.dueDate)}</span>
+                        ${canEdit() ? `<button data-edit-task="${t.id}" class="text-[10px] font-bold text-[#E60000] hover:underline">تحديث</button>` : ''}
+                      </div>
+                    </div>`).join('')}
+                </div>`).join('')}
+            </div>` : `
+            <div class="bg-white rounded-2xl border shadow-sm overflow-x-auto">
+              <table class="w-full text-right text-xs min-w-[680px]">
+                <thead><tr class="bg-zinc-50 border-b text-zinc-500 font-extrabold"><th class="py-3 px-4">المهمة</th><th class="py-3 px-4">العميل</th><th class="py-3 px-4">المسؤول</th><th class="py-3 px-4">الحالة</th><th class="py-3 px-4">التسليم</th></tr></thead>
+                <tbody class="divide-y">${list.map(t => `<tr><td class="py-3 px-4 font-bold">${escapeHtml(t.title)}</td><td class="py-3 px-4">${escapeHtml(getClientName(t.clientId))}</td><td class="py-3 px-4">${escapeHtml(getUserName(t.assignedTo))}</td><td class="py-3 px-4"><span class="px-2 py-0.5 rounded bg-zinc-900 text-white font-bold">${escapeHtml(t.status)}</span></td><td class="py-3 px-4 font-mono">${escapeHtml(t.dueDate)}</td></tr>`).join('')}</tbody>
+              </table>
+            </div>`}
+        </div>`;
+    }
+
+    function viewHR() {
+      const matrix = [
+        ['لوحة التحكم التنفيذية والأرباح', '✅ عرض + تعديل', '✅ عرض كامل', '⚠️ إعلانات فقط', '⚠️ مهامي فقط'],
+        ['العملاء والـ CRM وقائمة التجهيز', '✅ عرض + تعديل', '✅ عرض كامل', '⚠️ ميزانيات فقط', '⚠️ بريف فقط'],
+        ['عقود العملاء وطباعة PDF', '✅ عرض + تعديل + طباعة', '✅ عرض + طباعة PDF', '❌ محجوب', '❌ محجوب'],
+        ['المهام والتشغيل (Kanban)', '✅ عرض + تعديل', '✅ عرض كامل', '⚠️ عرض فقط', '⚠️ مهامي فقط'],
+        ['الحسابات والمالية والرواتب', '✅ عرض + تعديل', '✅ عرض كامل', '❌ محجوب', '❌ محجوب'],
+        ['كلمات المرور وقفل السيستم واللوجو', '✅ حصري للـ IT فقط', '🔒 محمي', '❌ محجوب', '❌ محجوب']
+      ];
+      return `
+        <div class="space-y-6">
+          <div class="bg-white rounded-2xl border shadow-sm overflow-x-auto">
+            <div class="px-5 py-4 border-b bg-zinc-50 flex justify-between items-center"><h3 class="text-sm font-black">فريق العمل وحسابات الدخول (4 أعضاء)</h3>${isIT() ? `<span class="text-xs font-bold text-[#E60000]">تحكم كامل للـ IT</span>` : `<span class="text-xs font-bold text-zinc-500">عرض فقط بدون كلمات مرور</span>`}</div>
+            <table class="w-full text-right text-sm min-w-[780px]">
+              <thead><tr class="bg-zinc-50 border-b text-xs font-extrabold text-zinc-500"><th class="py-3 px-4">الموظف</th><th class="py-3 px-4">اسم المستخدم</th><th class="py-3 px-4">كلمة المرور</th><th class="py-3 px-4">الراتب</th><th class="py-3 px-4 text-center">إجراء</th></tr></thead>
+              <tbody class="divide-y">${state.users.map(u => `
+                <tr>
+                  <td class="py-3 px-4"><p class="font-extrabold">${escapeHtml(u.name)}</p><p class="text-[11px] text-zinc-500">${escapeHtml(u.jobTitle)}</p></td>
+                  <td class="py-3 px-4 font-mono text-xs font-bold text-[#0A0A0A]">${escapeHtml(u.username)}</td>
+                  <td class="py-3 px-4 text-xs">${isIT() ? `<span id="hrpw-${u.id}" data-secret="${escapeHtml(u.password)}" data-shown="false" class="font-mono">••••••••</span> <button data-toggle-sec="hrpw-${u.id}" class="text-[#E60000] font-bold mr-2">إظهار</button>` : `<span class="text-zinc-400"><i class="fa-solid fa-lock ml-1"></i>محمية (IT فقط)</span>`}</td>
+                  <td class="py-3 px-4 font-black text-emerald-700 text-xs">${formatMoney(u.salary)}</td>
+                  <td class="py-3 px-4 text-center">${isIT() ? `<button data-copy-user="${u.id}" class="px-2.5 py-1 rounded-lg bg-zinc-900 text-white text-[11px] font-bold">نسخ الدخول</button> <button data-edit-pw="${u.id}" class="px-2.5 py-1 rounded-lg bg-red-50 text-[#E60000] text-[11px] font-bold">تغيير الباسورد</button>` : `<span class="text-xs text-zinc-400">—</span>`}</td>
+                </tr>`).join('')}</tbody>
+            </table>
+          </div>
+          <div class="bg-white rounded-2xl border shadow-sm overflow-x-auto">
+            <div class="px-5 py-3.5 border-b bg-[#0A0A0A] text-white font-black text-sm">مصفوفة مقارنة الصلاحيات (RBAC Matrix)</div>
+            <table class="w-full text-right text-xs min-w-[720px]">
+              <thead><tr class="bg-zinc-50 border-b font-extrabold"><th class="py-3 px-4">القسم / الصلاحية</th><th class="py-3 px-4 text-[#E60000]">عبدالرحمن (IT)</th><th class="py-3 px-4 text-[#0A0A0A]">معاذ رضا (CEO)</th><th class="py-3 px-4">محمد ياسر</th><th class="py-3 px-4">محمد النوجري</th></tr></thead>
+              <tbody class="divide-y">${matrix.map(r => `<tr><td class="py-2.5 px-4 font-bold">${r[0]}</td><td class="py-2.5 px-4 font-bold text-[#E60000]">${r[1]}</td><td class="py-2.5 px-4 font-bold">${r[2]}</td><td class="py-2.5 px-4 text-zinc-600">${r[3]}</td><td class="py-2.5 px-4 text-zinc-600">${r[4]}</td></tr>`).join('')}</tbody>
+            </table>
+          </div>
+        </div>`;
+    }
+
+    function viewFinance() {
+      const fees = state.finance.filter(f => f.type === 'management_fee').reduce((s, f) => s + Number(f.amount || 0), 0);
+      const ads = state.finance.filter(f => f.type === 'ad_spend').reduce((s, f) => s + Number(f.amount || 0), 0);
+      const out = state.finance.filter(f => f.type === 'expense' || f.type === 'salary').reduce((s, f) => s + Number(f.amount || 0), 0);
+      return `
+        <div class="space-y-5">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="bg-[#0A0A0A] text-white p-5 rounded-2xl"><p class="text-xs text-zinc-400 font-bold">أتعاب الإدارة (الشركة)</p><p class="text-xl font-black mt-1">${formatMoney(fees)}</p></div>
+            <div class="bg-red-50 border border-red-200 p-5 rounded-2xl"><p class="text-xs text-[#D90429] font-bold">عهد الإعلانات (منفصلة تماماً)</p><p class="text-xl font-black text-[#E60000] mt-1">${formatMoney(ads)}</p></div>
+            <div class="bg-white border p-5 rounded-2xl"><p class="text-xs text-zinc-500 font-bold">صافي الأرباح التقديري</p><p class="text-xl font-black text-emerald-700 mt-1">${formatMoney(fees - out)}</p></div>
+          </div>
+          <div class="flex justify-end">${canEdit() ? `<button id="btn-add-fin" class="px-4 py-2 rounded-xl bg-[#E60000] text-white text-xs font-extrabold">+ إضافة حركة مالية</button>` : `<span class="text-xs font-bold text-zinc-500"><i class="fa-solid fa-lock ml-1 text-[#E60000]"></i>عرض فقط (التعديل للـ IT)</span>`}</div>
+          <div class="bg-white rounded-2xl border shadow-sm overflow-x-auto">
+            <table class="w-full text-right text-xs min-w-[640px]">
+              <thead><tr class="bg-zinc-50 border-b font-extrabold text-zinc-500"><th class="py-3 px-4">البيان</th><th class="py-3 px-4">النوع</th><th class="py-3 px-4">المبلغ</th><th class="py-3 px-4">التاريخ</th><th class="py-3 px-4">الحالة</th></tr></thead>
+              <tbody class="divide-y">${state.finance.map(f => `<tr><td class="py-3 px-4 font-bold">${escapeHtml(f.title)}</td><td class="py-3 px-4">${f.type === 'management_fee' ? 'أتعاب إدارة' : f.type === 'ad_spend' ? '<span class="text-[#E60000] font-bold">عهدة إعلانات</span>' : f.type === 'salary' ? 'رواتب' : 'مصروفات'}</td><td class="py-3 px-4 font-black">${formatMoney(f.amount)}</td><td class="py-3 px-4 font-mono">${escapeHtml(f.date)}</td><td class="py-3 px-4 font-bold">${escapeHtml(f.status)}</td></tr>`).join('')}</tbody>
+            </table>
+          </div>
+        </div>`;
+    }
+
+    function viewIT() {
+      const r = currentUser.role;
+      const assets = isExec() ? state.itAssets : state.itAssets.filter(a => a.assignedTo === currentUser.id);
+      const vault = isExec() ? state.itVault : (r === 'media_buyer' ? state.itVault.filter(v => v.scope === 'ads') : []);
+      const tickets = isExec() ? state.itTickets : state.itTickets.filter(t => t.requesterId === currentUser.id);
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-wrap gap-2 bg-white p-2 rounded-2xl border shadow-sm w-fit">
+            <button data-it-tab="assets" class="px-3.5 py-1.5 rounded-xl text-xs font-bold ${itSubTab === 'assets' ? 'bg-[#0A0A0A] text-white' : 'text-zinc-600'}">الأجهزة (${assets.length})</button>
+            ${r !== 'editor' ? `<button data-it-tab="vault" class="px-3.5 py-1.5 rounded-xl text-xs font-bold ${itSubTab === 'vault' ? 'bg-[#0A0A0A] text-white' : 'text-zinc-600'}">خزنة الحسابات (${vault.length})</button>` : ''}
+            <button data-it-tab="tickets" class="px-3.5 py-1.5 rounded-xl text-xs font-bold ${itSubTab === 'tickets' ? 'bg-[#0A0A0A] text-white' : 'text-zinc-600'}">تذاكر الدعم (${tickets.length})</button>
+          </div>
+          ${itSubTab === 'assets' ? `<div class="grid grid-cols-1 md:grid-cols-3 gap-4">${assets.map(a => `<div class="bg-white p-4 rounded-2xl border shadow-sm"><h4 class="font-black text-sm">${escapeHtml(a.name)}</h4><p class="text-xs text-zinc-500 mt-1">العهدة: <strong>${escapeHtml(getUserName(a.assignedTo))}</strong> • S/N: ${escapeHtml(a.serial)}</p></div>`).join('')}</div>`
+            : itSubTab === 'vault' ? `<div class="grid grid-cols-1 md:grid-cols-2 gap-4">${vault.map(v => `<div class="bg-white p-4 rounded-2xl border shadow-sm space-y-2"><h4 class="font-black text-sm">${escapeHtml(v.platform)} — ${escapeHtml(v.owner)}</h4><p class="text-xs font-mono bg-zinc-50 p-2.5 rounded-xl flex justify-between items-center"><span>${escapeHtml(v.login)} | <span id="vt-${v.id}" data-secret="${escapeHtml(v.password)}" data-shown="false">••••••</span></span><span class="flex gap-2"><button data-toggle-sec="vt-${v.id}" class="text-[#E60000] font-bold">إظهار</button><button data-copy-raw="${escapeHtml(v.password)}" class="text-zinc-700 font-bold">نسخ</button></span></p></div>`).join('')}</div>`
+            : `<div class="space-y-3">${tickets.map(t => `<div class="bg-white p-4 rounded-2xl border shadow-sm flex justify-between items-center"><div><p class="font-extrabold text-sm">${escapeHtml(t.title)}</p><p class="text-xs text-zinc-500">${escapeHtml(getUserName(t.requesterId))} • ${escapeHtml(t.status)}</p></div>${isIT() && t.status !== 'تم الحل' ? `<button data-solve-tk="${t.id}" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">تم الحل ✓</button>` : ''}</div>`).join('')}</div>`}
+        </div>`;
+    }
+
+    function viewChat() {
+      const msgs = state.chatMessages.filter(m => m.roomId === activeChatRoom).sort((a, b) => (a.ts || 0) - (b.ts || 0));
+      const dms = state.users.filter(u => u.id !== currentUser.id).map(u => {
+        const pair = [currentUser.id, u.id].sort().join('_');
+        return { id: `dm_${pair}`, name: u.name, role: u.jobTitle };
+      });
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-4 h-[72vh] min-h-[520px]">
+          <div class="bg-[#0A0A0A] text-white rounded-2xl p-4 flex flex-col gap-4 overflow-y-auto">
+            <div>
+              <p class="text-[10px] font-extrabold text-zinc-500 uppercase mb-2">القنوات العامة</p>
+              <div class="space-y-1">${CHAT_CHANNELS.map(ch => `<button data-room="${ch.id}" class="w-full text-right px-3 py-2 rounded-xl text-xs font-bold transition ${activeChatRoom === ch.id ? 'bg-[#E60000] text-white' : 'text-zinc-300 hover:bg-zinc-900'}"><i class="fa-solid ${ch.icon} ml-2"></i># ${ch.name}</button>`).join('')}</div>
+            </div>
+            <div>
+              <p class="text-[10px] font-extrabold text-zinc-500 uppercase mb-2">محادثات خاصة (1-to-1)</p>
+              <div class="space-y-1">${dms.map(d => `<button data-room="${d.id}" class="w-full text-right px-3 py-2 rounded-xl text-xs font-bold transition ${activeChatRoom === d.id ? 'bg-[#E60000] text-white' : 'text-zinc-300 hover:bg-zinc-900'}"><span class="inline-block w-2 h-2 rounded-full bg-emerald-500 ml-2"></span>${escapeHtml(d.name)}</button>`).join('')}</div>
+            </div>
+          </div>
+          <div class="lg:col-span-3 bg-white rounded-2xl border border-zinc-200 shadow-sm flex flex-col overflow-hidden">
+            <div class="px-5 py-3.5 border-b bg-zinc-50 flex justify-between items-center"><h3 class="text-sm font-black">${activeChatRoom.startsWith('dm_') ? 'محادثة خاصة' : `# ${(CHAT_CHANNELS.find(c => c.id === activeChatRoom) || {}).name || ''}`}</h3><span class="text-[11px] font-bold text-emerald-600">متاح حتى أثناء قفل السيستم</span></div>
+            <div id="chat-messages-box" class="flex-1 overflow-y-auto p-4 space-y-3 bg-zinc-50/50">
+              ${msgs.map(m => {
+                const mine = m.senderId === currentUser.id;
+                return `
+                  <div class="flex flex-col ${mine ? 'items-start' : 'items-end'}">
+                    <div class="max-w-[80%] rounded-2xl px-4 py-2.5 shadow-sm ${mine ? 'bg-[#0A0A0A] text-white' : 'bg-white border border-zinc-200 text-[#0A0A0A]'}">
+                      <div class="flex items-center justify-between gap-4 mb-1"><span class="text-[10px] font-extrabold ${mine ? 'text-[#E60000]' : 'text-zinc-500'}">${escapeHtml(getUserName(m.senderId))} ${m.pinned ? '📌' : ''}</span><span class="text-[9px] opacity-60 font-mono">${escapeHtml(m.timestamp)}</span></div>
+                      <p class="text-xs leading-relaxed whitespace-pre-wrap">${escapeHtml(m.text)}</p>
+                      <div class="flex items-center gap-2 mt-2 pt-1.5 border-t ${mine ? 'border-zinc-800' : 'border-zinc-100'} text-[10px]">
+                        <button data-react="${m.id}:👍" class="hover:scale-110">👍</button>
+                        <button data-react="${m.id}:🔥" class="hover:scale-110">🔥</button>
+                        <button data-react="${m.id}:✅" class="hover:scale-110">✅</button>
+                        ${isIT() ? `<button data-pin="${m.id}" class="mr-auto text-zinc-400 hover:text-[#E60000]">${m.pinned ? 'إلغاء التثبيت' : 'تثبيت'}</button>` : ''}
+                      </div>
+                    </div>
+                  </div>`;
+              }).join('')}
+            </div>
+            <form id="chat-form" class="p-3 border-t bg-white flex gap-2">
+              <input id="chat-input" type="text" placeholder="اكتب رسالتك هنا... (يمكنك استخدام @للإشارة)" class="flex-1 px-4 py-2.5 rounded-xl bg-zinc-100 border border-zinc-200 focus:border-[#E60000] outline-none text-xs" />
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#E60000] hover:bg-[#D90429] text-white text-xs font-extrabold"><i class="fa-solid fa-paper-plane ml-1"></i>إرسال</button>
+            </form>
+          </div>
+        </div>`;
+    }
+
+    function scrollChatBottom() {
+      const box = document.getElementById('chat-messages-box');
+      if (box) box.scrollTop = box.scrollHeight;
+    }
+
+    function viewSettings() {
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="space-y-6">
+            <!-- IT Logo Uploader -->
+            <div class="bg-white p-6 rounded-2xl border ${isIT() ? 'border-red-200' : 'border-zinc-200'} shadow-sm space-y-4">
+              <div class="flex items-center justify-between"><h3 class="text-sm font-black"><i class="fa-solid fa-image text-[#E60000] ml-2"></i>هوية ولوجو الشركة (PNG / JPG)</h3>${!isIT() ? '<span class="text-[11px] font-bold text-zinc-400">IT فقط</span>' : ''}</div>
+              <div class="bg-[#0A0A0A] p-5 rounded-2xl flex items-center justify-center">${renderLogoHTML('login', 'dark')}</div>
+              ${isIT() ? `
+                <div class="flex flex-wrap gap-2">
+                  <label class="cursor-pointer px-4 py-2 rounded-xl bg-[#E60000] hover:bg-[#D90429] text-white text-xs font-extrabold"><i class="fa-solid fa-upload ml-1"></i>رفع لوجو مخصص<input id="logo-file-input" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" /></label>
+                  <button id="reset-logo-btn" class="px-4 py-2 rounded-xl bg-zinc-200 hover:bg-zinc-300 text-xs font-bold">استعادة اللوجو الافتراضي</button>
+                </div>
+                <p class="text-[11px] text-zinc-500">يتم حفظ اللوجو في المتصفح وتطبيقه فوراً على شاشة الدخول، السايدبار، وترويسة العقود A4/PDF.</p>` : ''}
+            </div>
+
+            <!-- Backup Export / Import -->
+            <div class="bg-white p-6 rounded-2xl border shadow-sm space-y-3">
+              <h3 class="text-sm font-black"><i class="fa-solid fa-database text-[#E60000] ml-2"></i>النسخ الاحتياطي (Backup)</h3>
+              <div class="flex flex-wrap gap-2">
+                <button id="btn-export-json" class="px-4 py-2 rounded-xl bg-[#0A0A0A] text-white text-xs font-bold"><i class="fa-solid fa-download ml-1"></i>تصدير JSON</button>
+                ${isIT() ? `<label class="cursor-pointer px-4 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 border text-xs font-bold"><i class="fa-solid fa-file-import ml-1"></i>استيراد نسخة JSON<input id="import-json-input" type="file" accept="application/json" class="hidden" /></label>` : ''}
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-6">
+            <!-- System Lock Control (IT Exclusive) -->
+            ${isIT() ? `
+              <div class="bg-white p-6 rounded-2xl border-2 border-[#E60000]/40 shadow-sm space-y-4">
+                <h3 class="text-sm font-black text-[#E60000]"><i class="fa-solid fa-shield-halved ml-2"></i>قفل التعديل في السيستم (حصري للـ IT)</h3>
+                <label class="flex items-center justify-between p-3.5 rounded-xl bg-zinc-50 border cursor-pointer">
+                  <span class="text-xs font-bold">تفعيل قفل التعديل على كامل السيستم (IT فقط)</span>
+                  <input id="chk-edit-lock" type="checkbox" ${state.systemLock.editLockEnabled ? 'checked' : ''} class="w-4 h-4 accent-[#E60000]" />
+                </label>
+                <label class="flex items-center justify-between p-3.5 rounded-xl bg-zinc-50 border cursor-pointer">
+                  <span class="text-xs font-bold">السماح بالشات وتأكيد التعميمات أثناء القفل</span>
+                  <input id="chk-chat-lock" type="checkbox" ${state.systemLock.allowChatDuringLock ? 'checked' : ''} class="w-4 h-4 accent-[#E60000]" />
+                </label>
+              </div>` : ''}
+
+            <!-- Security Activity Log -->
+            <div class="bg-white rounded-2xl border shadow-sm overflow-hidden">
+              <div class="px-5 py-3.5 border-b bg-zinc-50 font-black text-sm">سجل النشاط والأمان (${state.activityLogs.length})</div>
+              <div class="divide-y max-h-80 overflow-y-auto text-xs">${state.activityLogs.map(l => `<div class="px-5 py-2.5 flex justify-between gap-2 ${l.isBlocked ? 'bg-red-50' : ''}"><span><strong class="${l.isBlocked ? 'text-[#E60000]' : 'text-[#0A0A0A]'}">${escapeHtml(l.actor)}</strong> — ${escapeHtml(l.action)}</span><span class="font-mono text-zinc-400 shrink-0">${escapeHtml(l.timestamp)}</span></div>`).join('')}</div>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    // ==================== 9. EVENT BINDINGS ====================
+    function bindCurrentViewEvents() {
+      document.querySelectorAll('[data-goto]').forEach(b => b.addEventListener('click', () => { currentView = b.dataset.goto; buildSidebar(); renderCurrentView(); }));
+      document.querySelectorAll('[data-task-mode]').forEach(b => b.addEventListener('click', () => { tasksViewMode = b.dataset.taskMode; renderCurrentView(); }));
+      document.querySelectorAll('[data-it-tab]').forEach(b => b.addEventListener('click', () => { itSubTab = b.dataset.itTab; renderCurrentView(); }));
+      document.querySelectorAll('[data-toggle-sec]').forEach(b => b.addEventListener('click', () => {
+        const el = document.getElementById(b.dataset.toggleSec);
+        const shown = el.dataset.shown === 'true';
+        el.textContent = shown ? '••••••••' : el.dataset.secret;
+        el.dataset.shown = shown ? 'false' : 'true';
+      }));
+      document.querySelectorAll('[data-copy-raw]').forEach(b => b.addEventListener('click', () => copyText(b.dataset.copyRaw)));
+
+      // Clients Onboarding
+      document.querySelectorAll('[data-ob-client]').forEach(b => b.addEventListener('click', () => openOnboardingModal(b.dataset.obClient)));
+      document.getElementById('btn-add-client')?.addEventListener('click', openAddClientModal);
+      document.getElementById('btn-add-task')?.addEventListener('click', openAddTaskModal);
+      document.querySelectorAll('[data-edit-task]').forEach(b => b.addEventListener('click', () => openEditTaskModal(b.dataset.editTask)));
+      document.getElementById('btn-add-contract')?.addEventListener('click', openAddContractModal);
+      document.querySelectorAll('[data-print-contract]').forEach(b => b.addEventListener('click', () => openContractPrint(b.dataset.printContract)));
+      document.getElementById('btn-add-fin')?.addEventListener('click', openAddFinanceModal);
+
+      // HR
+      document.querySelectorAll('[data-copy-user]').forEach(b => b.addEventListener('click', () => {
+        const u = state.users.find(x => x.id === b.dataset.copyUser);
+        copyText(`بيانات دخول MEEM Marketing OS:\nالاسم: ${u.name}\nاسم المستخدم: ${u.username}\nكلمة المرور: ${u.password}`, 'تم نسخ بيانات الدخول!');
+      }));
+      document.querySelectorAll('[data-edit-pw]').forEach(b => b.addEventListener('click', () => openChangePwModal(b.dataset.editPw)));
+
+      // IT Tickets
+      document.querySelectorAll('[data-solve-tk]').forEach(b => b.addEventListener('click', () => {
+        if (!guardEdit('إغلاق تذكرة دعم')) return;
+        const tk = state.itTickets.find(x => x.id === b.dataset.solveTk);
+        if (tk) { tk.status = 'تم الحل'; logActivity('الدعم الفني', `حل تذكرة: ${tk.title}`); renderCurrentView(); showToast('تم إغلاق التذكرة ✓'); }
+      }));
+
+      // Chat
+      document.querySelectorAll('[data-room]').forEach(b => b.addEventListener('click', () => { activeChatRoom = b.dataset.room; renderCurrentView(); }));
+      document.querySelectorAll('[data-react]').forEach(b => b.addEventListener('click', () => {
+        const [mid, emo] = b.dataset.react.split(':');
+        const m = state.chatMessages.find(x => x.id === mid);
+        if (m) { m.reactions = m.reactions || {}; m.reactions[emo] = m.reactions[emo] || []; if (!m.reactions[emo].includes(currentUser.id)) m.reactions[emo].push(currentUser.id); saveState(); showToast(`تم التفاعل ${emo}`, 'info'); }
+      }));
+      document.querySelectorAll('[data-pin]').forEach(b => b.addEventListener('click', () => {
+        if (!guardEdit('تثبيت رسالة في الشات')) return;
+        const m = state.chatMessages.find(x => x.id === b.dataset.pin);
+        if (m) { m.pinned = !m.pinned; saveState(); renderCurrentView(true); }
+      }));
+      document.getElementById('chat-form')?.addEventListener('submit', e => {
+        e.preventDefault();
+        if (!isIT() && !state.systemLock.allowChatDuringLock) { guardEdit('إرسال رسالة في الشات'); return; }
+        const inp = document.getElementById('chat-input');
+        const text = inp.value.trim(); if (!text) return;
+        state.chatMessages.push({ id: genId('m'), roomId: activeChatRoom, senderId: currentUser.id, text, timestamp: nowStamp(), ts: Date.now(), pinned: false, reactions: {} });
+        inp.value = ''; saveState(); playPing(); renderCurrentView();
+      });
+
+      // Settings: Logo Upload, Lock, Backup
+      document.getElementById('logo-file-input')?.addEventListener('change', e => {
+        if (!guardEdit('رفع لوجو جديد')) return;
+        const file = e.target.files[0]; if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          state.settings.customLogo = ev.target.result;
+          logActivity('الهوية والنظام', 'رفع لوجو مخصص جديد لشركة MEEM Marketing');
+          refreshAllLogos(); renderCurrentView(); showToast('تم تحديث اللوجو في كامل السيستم ✓');
+        };
+        reader.readAsDataURL(file);
+      });
+      document.getElementById('reset-logo-btn')?.addEventListener('click', () => {
+        if (!guardEdit('استعادة اللوجو الافتراضي')) return;
+        state.settings.customLogo = null; logActivity('الهوية والنظام', 'استعادة اللوجو الافتراضي SVG'); refreshAllLogos(); renderCurrentView(); showToast('تمت استعادة اللوجو الافتراضي');
+      });
+      document.getElementById('chk-edit-lock')?.addEventListener('change', e => {
+        if (!guardEdit('تعديل قفل السيستم')) return;
+        state.systemLock.editLockEnabled = e.target.checked;
+        logActivity('الأمان', `قفل التعديل في السيستم: ${e.target.checked ? 'مفعل' : 'معطل'}`);
+        renderLockBar(); showToast('تم تحديث حالة قفل السيستم');
+      });
+      document.getElementById('chk-chat-lock')?.addEventListener('change', e => {
+        if (!guardEdit('تعديل صلاحية الشات أثناء القفل')) return;
+        state.systemLock.allowChatDuringLock = e.target.checked;
+        logActivity('الأمان', `السماح بالشات أثناء القفل: ${e.target.checked ? 'مفعل' : 'معطل'}`);
+      });
+      document.getElementById('btn-export-json')?.addEventListener('click', () => {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }));
+        a.download = `MEEM-OS-v3.2-Backup-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+        showToast('تم تحميل النسخة الاحتياطية JSON');
+      });
+      document.getElementById('import-json-input')?.addEventListener('change', e => {
+        if (!guardEdit('استيراد نسخة احتياطية JSON')) return;
+        const file = e.target.files[0]; if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          try { state = { ...buildDefaultState(), ...JSON.parse(ev.target.result) }; saveState(); refreshAllLogos(); renderCurrentView(); showToast('تم استيراد النسخة الاحتياطية بنجاح'); }
+          catch { showToast('ملف JSON غير صالح', 'error'); }
+        };
+        reader.readAsText(file);
+      });
+    }
+
+    // ==================== 10. MODALS ====================
+    function openOnboardingModal(clientId) {
+      const c = state.clients.find(x => x.id === clientId); if (!c) return;
+      c.onboarding = c.onboarding || {};
+      openModal(`قائمة تجهيز العميل: ${c.name}`, `
+        <div class="space-y-2.5">${ONBOARDING_STEPS.map(s => `
+          <label class="flex items-center justify-between p-3 rounded-xl border bg-zinc-50 ${canEdit() ? 'cursor-pointer' : 'opacity-80'}">
+            <span class="text-xs font-bold">${s.label}</span>
+            <input type="checkbox" data-ob-step="${s.key}" ${c.onboarding[s.key] ? 'checked' : ''} ${canEdit() ? '' : 'disabled'} class="w-4 h-4 accent-[#E60000]" />
+          </label>`).join('')}
+        </div>`);
+      document.querySelectorAll('[data-ob-step]').forEach(chk => chk.addEventListener('change', () => {
+        if (!guardEdit('تحديث قائمة تجهيز العميل')) return;
+        c.onboarding[chk.dataset.obStep] = chk.checked;
+        logActivity('العملاء', `تحديث تجهيز العميل ${c.name}`);
+        renderCurrentView();
+      }));
+    }
+
+    function openAddClientModal() {
+      if (!guardEdit('إضافة عميل جديد')) return;
+      openModal('إضافة عميل جديد', `
+        <form id="f-client" class="space-y-3">
+          <input name="name" required placeholder="اسم العميل / البراند" class="w-full px-3 py-2.5 rounded-xl border text-xs" />
+          <input name="industry" required placeholder="المجال" class="w-full px-3 py-2.5 rounded-xl border text-xs" />
+          <div class="grid grid-cols-2 gap-2">
+            <input name="packagePrice" type="number" required placeholder="أتعاب الإدارة الشهرية" class="px-3 py-2.5 rounded-xl border text-xs" />
+            <input name="adBudget" type="number" required placeholder="ميزانية الإعلانات" class="px-3 py-2.5 rounded-xl border text-xs" />
+          </div>
+          <textarea name="brief" placeholder="ملخص الـ Brief وأهداف العميل" class="w-full px-3 py-2.5 rounded-xl border text-xs h-20"></textarea>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-[#E60000] text-white font-extrabold text-xs">حفظ العميل</button>
+        </form>`);
+      document.getElementById('f-client').addEventListener('submit', e => {
+        e.preventDefault(); const fd = new FormData(e.target);
+        state.clients.unshift({ id: genId('c'), name: fd.get('name'), industry: fd.get('industry'), status: 'نشط', packagePrice: Number(fd.get('packagePrice')), adBudget: Number(fd.get('adBudget')), brief: fd.get('brief'), assetsLink: 'https://drive.google.com', assignedEmployees: ['u_yasser', 'u_editor'], onboarding: {} });
+        logActivity('العملاء', `إضافة عميل جديد: ${fd.get('name')}`); closeModal(); renderCurrentView(); showToast('تم إضافة العميل بنجاح');
+      });
+    }
+
+    function openAddTaskModal() {
+      if (!guardEdit('إنشاء مهمة جديدة')) return;
+      openModal('إنشاء مهمة جديدة', `
+        <form id="f-task" class="space-y-3">
+          <input name="title" required placeholder="عنوان المهمة" class="w-full px-3 py-2.5 rounded-xl border text-xs" />
+          <div class="grid grid-cols-2 gap-2">
+            <select name="clientId" class="px-3 py-2.5 rounded-xl border text-xs">${state.clients.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('')}</select>
+            <select name="assignedTo" class="px-3 py-2.5 rounded-xl border text-xs">${state.users.map(u => `<option value="${u.id}">${escapeHtml(u.name)}</option>`).join('')}</select>
+          </div>
+          <input name="dueDate" type="date" required value="2026-12-30" class="w-full px-3 py-2.5 rounded-xl border text-xs" />
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-[#E60000] text-white font-extrabold text-xs">إضافة المهمة</button>
+        </form>`);
+      document.getElementById('f-task').addEventListener('submit', e => {
+        e.preventDefault(); const fd = new FormData(e.target);
+        state.tasks.unshift({ id: genId('t'), title: fd.get('title'), clientId: fd.get('clientId'), assignedTo: fd.get('assignedTo'), status: 'قيد الانتظار', dueDate: fd.get('dueDate'), deliveryLink: '' });
+        logActivity('المهام', `إضافة مهمة: ${fd.get('title')}`); closeModal(); renderCurrentView(); showToast('تمت إضافة المهمة');
+      });
+    }
+
+    function openEditTaskModal(id) {
+      if (!guardEdit('تحديث حالة مهمة')) return;
+      const t = state.tasks.find(x => x.id === id); if (!t) return;
+      openModal(`تحديث المهمة: ${t.title}`, `
+        <form id="f-et" class="space-y-3">
+          <select name="status" class="w-full px-3 py-2.5 rounded-xl border text-xs">${TASK_STATUSES.map(st => `<option value="${st}" ${t.status === st ? 'selected' : ''}>${st}</option>`).join('')}</select>
+          <input name="deliveryLink" value="${escapeHtml(t.deliveryLink || '')}" placeholder="رابط التسليم (Google Drive / Frame.io)" class="w-full px-3 py-2.5 rounded-xl border text-xs" />
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-[#E60000] text-white font-extrabold text-xs">حفظ التحديث</button>
+        </form>`);
+      document.getElementById('f-et').addEventListener('submit', e => {
+        e.preventDefault(); const fd = new FormData(e.target);
+        t.status = fd.get('status'); t.deliveryLink = fd.get('deliveryLink');
+        logActivity('المهام', `تحديث حالة المهمة "${t.title}" إلى ${t.status}`); closeModal(); renderCurrentView(); showToast('تم تحديث المهمة');
+      });
+    }
+
+    function openAddContractModal() {
+      if (!guardEdit('إنشاء عقد جديد')) return;
+      openModal('إنشاء عقد عميل جديد', `
+        <form id="f-ct" class="space-y-3">
+          <input name="clientName" required placeholder="اسم العميل / الشركة" class="w-full px-3 py-2.5 rounded-xl border text-xs" />
+          <input name="monthlyValue" type="number" required placeholder="قيمة أتعاب الإدارة الشهرية (ج.م)" class="w-full px-3 py-2.5 rounded-xl border text-xs" />
+          <div class="grid grid-cols-2 gap-2"><input name="startDate" type="date" required value="2026-12-24" class="px-3 py-2.5 rounded-xl border text-xs" /><input name="endDate" type="date" required value="2027-06-24" class="px-3 py-2.5 rounded-xl border text-xs" /></div>
+          <textarea name="terms" class="w-full px-3 py-2.5 rounded-xl border text-xs h-24">1. إدارة الحملات الإعلانية وإنتاج المحتوى الشهري.\n2. تُدفع أتعاب الإدارة مقدماً كل شهر.\n3. ميزانية الإعلانات منفصلة تماماً عن أتعاب الإدارة.</textarea>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-[#E60000] text-white font-extrabold text-xs">حفظ العقد</button>
+        </form>`);
+      document.getElementById('f-ct').addEventListener('submit', e => {
+        e.preventDefault(); const fd = new FormData(e.target);
+        state.contracts.unshift({ id: genId('ct'), contractNumber: `MEEM-2026-00${state.contracts.length + 1}`, clientName: fd.get('clientName'), monthlyValue: Number(fd.get('monthlyValue')), adBudgetNote: 'ميزانية الإعلانات منفصلة عن أتعاب الإدارة.', startDate: fd.get('startDate'), endDate: fd.get('endDate'), status: 'ساري', terms: fd.get('terms') });
+        logActivity('العقود', `إنشاء عقد جديد للعميل ${fd.get('clientName')}`); closeModal(); renderCurrentView(); showToast('تم حفظ العقد');
+      });
+    }
+
+    function openAddFinanceModal() {
+      if (!guardEdit('إضافة حركة مالية')) return;
+      openModal('إضافة حركة مالية جديدة', `
+        <form id="f-fin" class="space-y-3">
+          <input name="title" required placeholder="بيان الحركة المالية" class="w-full px-3 py-2.5 rounded-xl border text-xs" />
+          <select name="type" class="w-full px-3 py-2.5 rounded-xl border text-xs"><option value="management_fee">أتعاب إدارة (إيراد الشركة)</option><option value="ad_spend">عهدة إعلانات (منفصلة)</option><option value="expense">مصروفات تشغيل</option><option value="salary">رواتب</option></select>
+          <input name="amount" type="number" required placeholder="المبلغ (ج.م)" class="w-full px-3 py-2.5 rounded-xl border text-xs" />
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-[#E60000] text-white font-extrabold text-xs">حفظ الحركة</button>
+        </form>`);
+      document.getElementById('f-fin').addEventListener('submit', e => {
+        e.preventDefault(); const fd = new FormData(e.target);
+        state.finance.unshift({ id: genId('f'), title: fd.get('title'), type: fd.get('type'), amount: Number(fd.get('amount')), date: new Date().toISOString().slice(0, 10), status: 'مدفوع' });
+        logActivity('المالية', `تسجيل حركة مالية: ${fd.get('title')}`); closeModal(); renderCurrentView(); showToast('تم تسجيل الحركة المالية');
+      });
+    }
+
+    function openChangePwModal(userId) {
+      if (!guardEdit('تغيير كلمة مرور موظف')) return;
+      const u = state.users.find(x => x.id === userId); if (!u) return;
+      openModal(`تغيير كلمة مرور: ${u.name}`, `
+        <form id="f-pw" class="space-y-3">
+          <input name="pw" required minlength="6" placeholder="كلمة المرور الجديدة" class="w-full px-3 py-2.5 rounded-xl border text-xs font-mono" />
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-[#E60000] text-white font-extrabold text-xs">تحديث كلمة المرور</button>
+        </form>`);
+      document.getElementById('f-pw').addEventListener('submit', e => {
+        e.preventDefault();
+        u.password = new FormData(e.target).get('pw');
+        logActivity('الأمان', `تغيير كلمة مرور الحساب: ${u.name}`); closeModal(); renderCurrentView(); showToast('تم تحديث كلمة المرور بنجاح');
+      });
+    }
+
+    function openBroadcastModal() {
+      if (!guardEdit('نشر تعميم للجميع')) return;
+      openModal('نشر تعميم لحظي لجميع أعضاء الفريق', `
+        <form id="f-ann" class="space-y-3">
+          <input name="title" required placeholder="عنوان التعميم" class="w-full px-3 py-2.5 rounded-xl border text-xs" />
+          <select name="priority" class="w-full px-3 py-2.5 rounded-xl border text-xs"><option value="هام">هام</option><option value="عاجل">عاجل</option><option value="عادي">عادي</option></select>
+          <textarea name="body" required placeholder="نص التعميم..." class="w-full px-3 py-2.5 rounded-xl border text-xs h-24"></textarea>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-[#E60000] text-white font-extrabold text-xs">نشر الآن</button>
+        </form>`);
+      document.getElementById('f-ann').addEventListener('submit', e => {
+        e.preventDefault(); const fd = new FormData(e.target);
+        state.announcements.unshift({ id: genId('ann'), title: fd.get('title'), body: fd.get('body'), priority: fd.get('priority'), authorId: currentUser.id, authorName: currentUser.name, timestamp: nowStamp(), ts: Date.now(), readBy: [currentUser.id], active: true });
+        logActivity('التعميمات', `نشر تعميم: ${fd.get('title')}`); closeModal(); renderAnnouncementBanner(); playPing(); showToast('تم نشر التعميم للجميع ✓');
+      });
+    }
+
+    function openContractPrint(id) {
+      const c = state.contracts.find(x => x.id === id); if (!c) return;
+      document.getElementById('print-content').innerHTML = `
+        <div class="flex items-start justify-between border-b-4 border-[#E60000] pb-6 mb-6">
+          <div>
+            ${renderLogoHTML('contract', 'light')}
+            <p class="text-xs font-bold text-zinc-600 mt-2">${escapeHtml(state.settings.tagline)}</p>
+            <p class="text-[11px] text-zinc-500">${escapeHtml(state.settings.address)}</p>
+          </div>
+          <div class="text-left text-xs space-y-1">
+            <p class="font-black text-base text-[#0A0A0A]">عقد تقديم خدمات تسويق رقمي</p>
+            <p class="font-mono font-bold text-[#E60000]">رقم العقد: ${escapeHtml(c.contractNumber)}</p>
+            <p class="text-zinc-500">${escapeHtml(state.settings.taxId)}</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-4 bg-zinc-50 p-4 rounded-2xl border border-zinc-200 text-xs mb-6">
+          <div><p class="text-zinc-500">الطرف الأول (الشركة):</p><p class="font-black text-sm mt-0.5">${escapeHtml(state.settings.agencyName)}</p></div>
+          <div><p class="text-zinc-500">الطرف الثاني (العميل):</p><p class="font-black text-sm mt-0.5">${escapeHtml(c.clientName)}</p></div>
+          <div><p class="text-zinc-500">أتعاب الإدارة الشهرية:</p><p class="font-black text-[#E60000] text-sm mt-0.5">${formatMoney(c.monthlyValue)}</p></div>
+          <div><p class="text-zinc-500">فترة التعاقد:</p><p class="font-mono font-bold mt-0.5">${escapeHtml(c.startDate)} إلى ${escapeHtml(c.endDate)}</p></div>
+        </div>
+        <div class="space-y-2 mb-6">
+          <h4 class="font-black text-sm border-r-4 border-[#E60000] pr-2">بنود وشروط الاتفاق</h4>
+          <p class="text-xs leading-loose whitespace-pre-line text-zinc-800 bg-white p-3 rounded-xl border border-zinc-100">${escapeHtml(c.terms)}</p>
+          <p class="text-xs font-bold text-[#D90429] bg-red-50 p-3 rounded-xl border border-red-100">${escapeHtml(c.adBudgetNote || '')}</p>
+        </div>
+        <div class="grid grid-cols-2 gap-10 pt-10 text-center text-xs">
+          <div><p class="font-black mb-10">توقيع الطرف الأول (MEEM Marketing)</p><div class="border-b-2 border-zinc-400 w-3/4 mx-auto"></div></div>
+          <div><p class="font-black mb-10">توقيع الطرف الثاني (العميل)</p><div class="border-b-2 border-zinc-400 w-3/4 mx-auto"></div></div>
+        </div>`;
+      document.getElementById('print-overlay').classList.remove('hidden');
+    }
+  </script>
+</body>
+</html>
